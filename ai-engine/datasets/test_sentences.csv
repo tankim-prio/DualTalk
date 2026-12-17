@@ -1,0 +1,15 @@
+id,language,category,text
+bn-001,bn,greeting,কেমন আছেন?
+bn-002,bn,question,আপনি কোথায় থাকেন?
+bn-003,bn,negation,আমি আজ অফিসে যাচ্ছি না।
+bn-004,bn,number,আমার ফোন নম্বর শূন্য এক সাত দুই।
+bn-005,bn,time,আমরা বিকেল চারটায় দেখা করব।
+bn-006,bn,name,আমার নাম রাকিব হাসান।
+bn-007,bn,banglish,আমি meeting টা cancel করে দিয়েছি।
+bn-008,bn,long,গতকাল বৃষ্টির কারণে আমরা সময়মতো স্টেশনে পৌঁছাতে পারিনি তাই পরের ট্রেন ধরতে হয়েছে।
+en-001,en,greeting,How are you?
+en-002,en,question,Where do you live?
+en-003,en,negation,I don't think that's a good idea.
+en-004,en,number,The train leaves at 7:45 from platform 3.
+en-005,en,name,My name is Harry Thompson.
+en-006,en,long,We missed the first bus because of the rain so we had to wait almost forty minutes for the next one.

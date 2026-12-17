@@ -1,0 +1,34 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# Secrets: never commit
+.env
+.env.*
+!.env.example
+*.keystore
+*.jks
+*.p12
+*.pem
+*.key
+
+# Model weights and audio are downloaded, not committed
+models/**/*.bin
+models/**/*.onnx
+models/**/*.tflite
+*.gguf
+ai-engine/datasets/**/*.wav
+ai-engine/datasets/**/*.mp3
+ai-engine/datasets/**/*.m4a
+ai-engine/results/
+ai-engine/tools/
+
+# Editors / OS
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db

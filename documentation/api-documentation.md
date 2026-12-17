@@ -1,0 +1,50 @@
+# Signaling API
+
+Base URL in development: `http://<pc-ip>:8000`. Use HTTPS/WSS anywhere outside your own network.
+
+## `GET /health`
+`200 {"status": "ok"}`
+
+## `POST /rooms`
+Creates a guest room and admits the caller as the first peer.
+
+`201`
+```json
+{ "room_code": "K7QH3M", "peer_id": "x1Yz…", "token": "<signed>", "expires_at": 1797500000 }
+```
+`503` if the server is at room capacity.
+
+## `POST /rooms/{code}/join`
+Admits the second peer. The code is case-insensitive; spaces and dashes are ignored.
+
+`200` same shape as above · `404` unknown/expired room · `409` room already has two people.
+
+## `WS /ws/rooms/{code}?token=<token>`
+Closes with `4401` for an invalid/expired token, `4403` if the token is for another room.
+
+Client → server (JSON, max 64 KB, rate limited):
+
+| `type` | Purpose |
+|---|---|
+| `offer`, `answer` | SDP, relayed to the other peer |
+| `ice` | ICE candidate, relayed |
+| `bye` | Leaving; relayed, then the socket closes |
+| `ping` | Server replies `{"type":"pong"}` |
+
+Server → client: relayed messages gain a `from` field (sender peer ID). The server also sends
+`peer-joined`, `peer-left` and `{"type":"error","detail":…}`.
+
+## Peer-to-peer message (data channel, not through the server)
+
+```json
+{
+  "schema_version": 1,
+  "session_id": "…",
+  "utterance_id": "…",
+  "sequence": 12,
+  "source_language": "bn",
+  "text": "আপনি কোথায় থাকেন?",
+  "is_final": true,
+  "timestamp": 1797500000123
+}
+```

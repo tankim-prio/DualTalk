@@ -1,0 +1,65 @@
+{
+  "manifest_version": 1,
+  "notes": "Candidates only. A model becomes 'approved' after the feasibility benchmark, a license check, and a real size + SHA-256 filled in. The app only offers approved, redistributable entries with HTTPS URLs.",
+  "models": [
+    {
+      "id": "whisper-tiny-q5_1",
+      "kind": "asr",
+      "version": "ggml",
+      "tier": "fast",
+      "file": "ggml-tiny-q5_1.bin",
+      "url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-tiny-q5_1.bin",
+      "size_bytes": 0,
+      "sha256": "",
+      "license": "MIT",
+      "source": "https://github.com/ggml-org/whisper.cpp",
+      "languages": ["bn", "en"],
+      "redistributable": true,
+      "status": "candidate"
+    },
+    {
+      "id": "whisper-base-q5_1",
+      "kind": "asr",
+      "version": "ggml",
+      "tier": "balanced",
+      "file": "ggml-base-q5_1.bin",
+      "url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base-q5_1.bin",
+      "size_bytes": 0,
+      "sha256": "",
+      "license": "MIT",
+      "source": "https://github.com/ggml-org/whisper.cpp",
+      "languages": ["bn", "en"],
+      "redistributable": true,
+      "status": "candidate"
+    },
+    {
+      "id": "whisper-small-q5_1",
+      "kind": "asr",
+      "version": "ggml",
+      "tier": "accuracy",
+      "file": "ggml-small-q5_1.bin",
+      "url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small-q5_1.bin",
+      "size_bytes": 0,
+      "sha256": "",
+      "license": "MIT",
+      "source": "https://github.com/ggml-org/whisper.cpp",
+      "languages": ["bn", "en"],
+      "redistributable": true,
+      "status": "candidate"
+    },
+    {
+      "id": "silero-vad",
+      "kind": "vad",
+      "version": "v5",
+      "file": "silero_vad.onnx",
+      "url": "https://github.com/snakers4/silero-vad",
+      "size_bytes": 0,
+      "sha256": "",
+      "license": "MIT",
+      "source": "https://github.com/snakers4/silero-vad",
+      "languages": ["bn", "en"],
+      "redistributable": true,
+      "status": "candidate"
+    }
+  ]
+}
