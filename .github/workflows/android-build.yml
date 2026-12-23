@@ -5,7 +5,7 @@ name: Android build
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, "feat/**"]
     paths: ["mobile/**", "!mobile/**/*.md", ".github/workflows/android-build.yml"]
   pull_request:
     paths: ["mobile/**", "!mobile/**/*.md", ".github/workflows/android-build.yml"]
