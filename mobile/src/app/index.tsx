@@ -1,50 +1,62 @@
-import { Link } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet, Text, View, useColorScheme } from 'react-native';
+import { Image } from 'expo-image';
+import { router } from 'expo-router';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { LanguagePair } from '@/components/LanguagePair';
+import { BLUE, TEAL, usePalette } from '@/components/theme';
 import { deviceStrings } from '@/localization/strings';
 
-/**
- * Placeholder home screen.
- *
- * The full UI is deliberately NOT built yet: the spec (§13) says to
- * prove offline Bengali ASR, translation and TTS on a real phone first.
- */
+const ME = require('@/assets/images/talk/me-yellow.png');
+const OTHER = require('@/assets/images/talk/other.png');
+const PHONE = require('@/assets/images/talk/phone.png');
+
+/** Two big pictures: the other person is beside you, or far away. */
 export default function Home() {
   const t = deviceStrings();
-  const dark = useColorScheme() === 'dark';
-  const text = dark ? '#E8EEF4' : '#14202B';
-  const muted = dark ? '#9AA8B6' : '#5B6875';
-
+  const palette = usePalette();
   return (
-    <SafeAreaView style={[styles.root, { backgroundColor: dark ? '#0F1B2A' : '#F6F7F9' }]}>
+    <SafeAreaView style={[styles.root, { backgroundColor: palette.page }]}>
       <ScrollView contentContainerStyle={styles.content}>
-        <Text style={[styles.title, { color: text }]} accessibilityRole="header">
-          DualTalk
-        </Text>
-        <Text style={[styles.subtitle, { color: muted }]}>{t.subtitle}</Text>
+        <View style={styles.top}>
+          <Text style={[styles.name, { color: palette.text }]} accessibilityRole="header">
+            DualTalk
+          </Text>
+          <LanguagePair />
+        </View>
 
-        <View style={[styles.card, { backgroundColor: '#0F766E' }]} accessible>
+        <Pressable
+          onPress={() => router.push('/live')}
+          accessibilityRole="button"
+          accessibilityLabel={`${t.liveTitle}. ${t.liveBody}`}
+          style={({ pressed }) => [styles.card, { backgroundColor: TEAL }, pressed && styles.pressed]}>
           <Text style={styles.cardTitle}>{t.liveTitle}</Text>
           <Text style={styles.cardBody}>{t.liveBody}</Text>
-          <Text style={styles.cardBody}>{t.comingLater}</Text>
-        </View>
+          <View style={styles.people}>
+            <Image source={ME} style={styles.person} />
+            <Image source={PHONE} style={styles.phone} contentFit="contain" />
+            <Image source={OTHER} style={styles.person} />
+          </View>
+        </Pressable>
 
-        <View style={[styles.card, { backgroundColor: '#1D4ED8' }]} accessible>
+        <View
+          accessible
+          accessibilityLabel={`${t.connectedTitle}. ${t.connectedBody}. ${t.comingLater}`}
+          style={[styles.card, { backgroundColor: BLUE }]}>
           <Text style={styles.cardTitle}>{t.connectedTitle}</Text>
           <Text style={styles.cardBody}>{t.connectedBody}</Text>
-          <Text style={styles.cardBody}>{t.comingLater}</Text>
+          <Text style={styles.later}>{t.comingLater}</Text>
+          <View style={[styles.people, styles.faded]}>
+            <Image source={ME} style={styles.person} />
+            <Image source={PHONE} style={styles.phone} contentFit="contain" />
+            <Image source={PHONE} style={styles.phone} contentFit="contain" />
+            <Image source={OTHER} style={styles.person} />
+          </View>
         </View>
 
-        <Link href="/voice-test" asChild>
-          <Pressable style={styles.button} accessibilityRole="button">
-            <Text style={styles.buttonText}>{`🎤 ${t.openVoiceTest}`}</Text>
-          </Pressable>
-        </Link>
-
-        <Text style={[styles.note, { color: muted }]}>
-          {t.status}
-        </Text>
+        <Pressable onPress={() => router.push('/voice-test')} accessibilityRole="button" style={styles.link}>
+          <Text style={[styles.linkText, { color: palette.muted }]}>{t.openVoiceTest}</Text>
+        </Pressable>
       </ScrollView>
     </SafeAreaView>
   );
@@ -52,20 +64,28 @@ export default function Home() {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  content: { padding: 20, gap: 16 },
-  title: { fontSize: 32, fontWeight: '700' },
-  subtitle: { fontSize: 18, marginTop: -8 },
-  card: { borderRadius: 16, padding: 20, minHeight: 120, justifyContent: 'flex-end' },
-  cardTitle: { color: '#FFFFFF', fontSize: 22, fontWeight: '700' },
-  cardBody: { color: '#E6F2F1', fontSize: 16, marginTop: 4 },
-  button: {
-    minHeight: 64,
-    borderRadius: 20,
-    paddingHorizontal: 20,
-    paddingVertical: 14,
-    justifyContent: 'center',
-    backgroundColor: '#F5B63F',
+  content: { flexGrow: 1, padding: 16, gap: 14 },
+  top: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  name: { fontSize: 26, fontWeight: '700' },
+  card: { flexGrow: 1, minHeight: 230, borderRadius: 32, paddingTop: 20, alignItems: 'center', overflow: 'hidden' },
+  pressed: { opacity: 0.85 },
+  cardTitle: { color: '#FFFFFF', fontSize: 34, lineHeight: 48, fontWeight: '700', textAlign: 'center' },
+  cardBody: { color: '#FFFFFF', fontSize: 20, lineHeight: 30, fontWeight: '600', textAlign: 'center' },
+  later: {
+    marginTop: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 4,
+    borderRadius: 16,
+    overflow: 'hidden',
+    backgroundColor: '#FFFFFF',
+    color: BLUE,
+    fontSize: 16,
+    fontWeight: '700',
   },
-  buttonText: { color: '#14202B', fontSize: 20, fontWeight: '700', textAlign: 'center' },
-  note: { fontSize: 14, lineHeight: 20 },
+  people: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'center', gap: 12, marginTop: 'auto' },
+  faded: { opacity: 0.6 },
+  person: { width: 96, height: 96 },
+  phone: { width: 40, height: 68, marginBottom: 14 },
+  link: { minHeight: 48, justifyContent: 'center' },
+  linkText: { fontSize: 16, textAlign: 'center', textDecorationLine: 'underline' },
 });

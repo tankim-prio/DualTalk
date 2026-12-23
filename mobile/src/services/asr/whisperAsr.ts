@@ -28,14 +28,19 @@ export class WhisperAsr implements ASREngine {
     if (!this.context) throw new Error('model-missing');
     // Copy: whisper.rn reads the whole underlying buffer.
     const buffer = new Int16Array(audio).buffer as ArrayBuffer;
-    const { result, language } = await this.context.transcribeData(buffer, {
-      language: languageHint ?? 'auto',
-      maxThreads: 4,
-    }).promise;
-    const detected = allowed.find((l) => l === language);
+    const context = this.context;
+    const run = (language: string) => context.transcribeData(buffer, { language, maxThreads: 4 }).promise;
+    const first = await run(languageHint ?? 'auto');
+    let result = first.result;
+    let spoken = languageHint ?? allowed.find((l) => l === first.language);
+    if (!spoken) {
+      // Whisper often takes Bangla for a neighbouring language such as Hindi and writes that script.
+      spoken = allowed[0];
+      ({ result } = await run(spoken));
+    }
     return {
       text: cleanTranscript(result),
-      language: languageHint ?? detected ?? allowed[0],
+      language: spoken,
       isFinal: true,
       startMs: 0,
       endMs: Math.round((audio.length / SAMPLE_RATE) * 1000),

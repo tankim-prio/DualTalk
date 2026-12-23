@@ -9,7 +9,8 @@ A full audit including indirect dependencies is required before any public relea
 | Expo SDK, Expo Router | MIT | App framework and navigation |
 | React, React Native | MIT | User interface |
 | React Native Gesture Handler, Reanimated, Worklets, Screens, Safe Area Context, Web | MIT | App framework |
-| Expo Asset, Audio, File System, Speech | MIT | Microphone, model files, voice output |
+| Expo Asset, Audio, File System, Speech, Keep Awake, Symbols | MIT | Microphone, model files, voice output, screen, icons |
+| Material Symbols (through Expo Symbols) | Apache-2.0 | Icons |
 | expo-speech-recognition | MIT | The phone's own speech recognizer |
 | whisper.rn (whisper.cpp) | MIT | Speech recognition on the phone |
 | buffer | MIT | Needed by whisper.rn |

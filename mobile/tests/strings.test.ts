@@ -2,9 +2,9 @@ import { stringsFor } from '@/localization/strings';
 
 describe('UI text language', () => {
   it('uses Bangla on Bangla phones and English elsewhere', () => {
-    expect(stringsFor('bn-BD').liveTitle).toBe('সরাসরি কথোপকথন');
-    expect(stringsFor('en-US').liveTitle).toBe('Live Conversation');
-    expect(stringsFor('hi-IN').liveTitle).toBe('Live Conversation');
+    expect(stringsFor('bn-BD').liveTitle).toBe('পাশে আছেন');
+    expect(stringsFor('en-US').liveTitle).toBe('Together');
+    expect(stringsFor('hi-IN').liveTitle).toBe('Together');
   });
 
   it('has no empty text', () => {

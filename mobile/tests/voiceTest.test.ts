@@ -56,6 +56,21 @@ describe('Whisper', () => {
     expect(options.language).toBe('en');
   });
 
+  it('detects the language, and retries as Bangla when it guesses a neighbour', async () => {
+    const answer = (result: string, language: string) => ({
+      promise: Promise.resolve({ result, language, segments: [], isAborted: false }),
+    });
+    const asr = new WhisperAsr('test');
+    await asr.load('file:///m.bin');
+    mockTranscribe.mockReset().mockReturnValueOnce(answer('hello', 'en'));
+    expect(await asr.transcribe(pcm(1), { allowed: ['bn', 'en'] })).toMatchObject({ text: 'hello', language: 'en' });
+    expect(mockTranscribe).toHaveBeenCalledTimes(1);
+
+    mockTranscribe.mockReset().mockReturnValueOnce(answer('आप कैसे', 'hi')).mockReturnValueOnce(answer('আপনি কেমন', 'bn'));
+    expect(await asr.transcribe(pcm(1), { allowed: ['bn', 'en'] })).toMatchObject({ text: 'আপনি কেমন', language: 'bn' });
+    expect(mockTranscribe.mock.calls.map((c) => c[1].language)).toEqual(['auto', 'bn']);
+  });
+
   it('offers the same files as the model manifest', () => {
     for (const model of Object.values(WHISPER_MODELS)) {
       expect(manifest.models.find((m) => m.id === model.id)).toMatchObject(model);

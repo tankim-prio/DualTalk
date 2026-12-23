@@ -15,6 +15,7 @@ export type TurnEvent =
   | { type: 'TRANSLATION_READY' }
   | { type: 'NOTHING_TO_SAY' }
   | { type: 'PLAYBACK_DONE' }
+  | { type: 'REPLAY' }
   | { type: 'PAUSE' }
   | { type: 'RESUME' }
   | { type: 'STOP' }
@@ -22,7 +23,7 @@ export type TurnEvent =
 
 const transitions: Record<TurnState, Partial<Record<TurnEvent['type'], TurnState>>> = {
   idle: { START: 'listening' },
-  listening: { SPEECH_ENDED: 'processing', PAUSE: 'paused', STOP: 'idle', ERROR: 'listening' },
+  listening: { SPEECH_ENDED: 'processing', REPLAY: 'speaking', PAUSE: 'paused', STOP: 'idle', ERROR: 'listening' },
   processing: {
     TRANSLATION_READY: 'speaking',
     NOTHING_TO_SAY: 'listening',

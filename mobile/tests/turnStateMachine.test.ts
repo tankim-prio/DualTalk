@@ -31,6 +31,12 @@ describe('turn state machine', () => {
     expect(nextTurnState('processing', { type: 'NOTHING_TO_SAY' })).toBe('listening');
   });
 
+  it('replays only while listening, with the mic gated', () => {
+    expect(nextTurnState('listening', { type: 'REPLAY' })).toBe('speaking');
+    expect(nextTurnState('processing', { type: 'REPLAY' })).toBe('processing');
+    expect(nextTurnState('paused', { type: 'REPLAY' })).toBe('paused');
+  });
+
   it('ignores events that do not apply', () => {
     expect(nextTurnState('idle', { type: 'PLAYBACK_DONE' })).toBe('idle');
     expect(nextTurnState('paused', { type: 'SPEECH_ENDED' })).toBe('paused');

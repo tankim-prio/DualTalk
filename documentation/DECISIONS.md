@@ -43,3 +43,14 @@ Google, so it is never the default and the screen says so before use.
   `tsconfig.json` so TypeScript reads that package's published types instead of its source.
 - `buffer` is a direct dependency because whisper.rn needs it and does not declare it.
 - Background audio, storage and overlay permissions are switched off.
+
+## 2026-12-24: Together screen started before the phone results
+The owner approved going ahead. Only the home and Together screens were built, because they use the same replaceable
+engines as the voice test. Other screens wait for the phone results.
+
+- End of speech is found by loudness against the background noise, without another model. Silero VAD stays the
+  alternative if noisy places need it.
+- When Whisper names a language other than Bangla or English, the audio is transcribed again as Bangla, because it
+  often takes Bangla for a neighbouring language.
+- `expo-keep-awake` (MIT) keeps the screen on during a conversation. Pausing or leaving the app closes the microphone.
+- The characters and flags are exported from the approved design; icons come from `expo-symbols`.
