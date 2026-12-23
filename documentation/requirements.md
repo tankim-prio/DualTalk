@@ -5,7 +5,8 @@ Section numbers (§) match that document.
 
 ## §1 Vision and scope
 - Two people who speak different languages talk, each hearing the other in their own language.
-- First release: Bengali and English. Android first, iOS second.
+- First release: Bengali and English. **Android phones only, any size** (owner, 2026-12-24); iOS, tablets
+  and PCs are out of scope for now.
 - React Native + TypeScript app; Python for backend and AI experiments. **No Flutter/Dart.**
 - No paid AI API, no mandatory Colab/Kaggle/GPU server, no new model training. Native libraries allowed.
 

@@ -9,6 +9,11 @@ A full audit including indirect dependencies is required before any public relea
 | Expo SDK, Expo Router | MIT | App framework and navigation |
 | React, React Native | MIT | User interface |
 | React Native Gesture Handler, Reanimated, Worklets, Screens, Safe Area Context, Web | MIT | App framework |
+| Expo Asset, Audio, File System, Speech | MIT | Microphone, model files, voice output |
+| expo-speech-recognition | MIT | The phone's own speech recognizer |
+| whisper.rn (whisper.cpp) | MIT | Speech recognition on the phone |
+| buffer | MIT | Needed by whisper.rn |
+| Google ML Kit Translation 17.0.3 | Proprietary, free; ML Kit terms | Translation on the phone |
 | TypeScript | Apache-2.0 | Development only |
 | Jest, ESLint | MIT | Development only |
 | FastAPI, Pydantic, pydantic-settings | MIT | Signaling server |

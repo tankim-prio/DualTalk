@@ -1,13 +1,15 @@
 # AI model licence register
 
-No model is integrated yet. Complete and verify a row from the official source **before** integration.
+The voice test downloads the models marked "In voice test"; none is approved for release yet. Complete and verify a row from the official source **before** integration.
 "Listed" means the licence named by the project; it still has to be verified.
 
 | Model | Purpose | Source | Licence | Commercial OK? | Status |
 |---|---|---|---|---|---|
-| Whisper tiny / base / small | Speech recognition | github.com/ggml-org/whisper.cpp | MIT (listed) | Verify | Candidate |
+| Whisper tiny / base | Speech recognition | github.com/ggml-org/whisper.cpp | MIT (listed) | Verify | In voice test |
+| Whisper small | Speech recognition | github.com/ggml-org/whisper.cpp | MIT (listed) | Verify | Candidate |
+| Android speech recognizer | Speech recognition | Installed on the phone; may send audio to Google | Phone vendor's terms | Not redistributed | In voice test |
 | Silero VAD | Speech detection | github.com/snakers4/silero-vad | MIT (listed) | Verify | Candidate |
-| ML Kit translation | Translation | developers.google.com/ml-kit | Proprietary SDK, free | Verify the terms | First candidate |
+| ML Kit translation | Translation | developers.google.com/ml-kit | Proprietary SDK, free | Verify the terms before release | In voice test |
 | OPUS-MT Bangla/English | Translation | github.com/Helsinki-NLP/Opus-MT | Verify per model | Verify | Alternative |
-| Android system voices | Voice output | Installed on the phone | Phone vendor's terms | Not redistributed | First candidate |
+| Android system voices | Voice output | Installed on the phone | Phone vendor's terms | Not redistributed | In voice test |
 | NLLB-200 | Translation | ai.meta.com | CC-BY-NC 4.0 | **No** | Not a default |

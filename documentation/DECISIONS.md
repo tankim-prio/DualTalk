@@ -21,3 +21,25 @@ distributed. A private permanent key (GitHub secrets) comes before any release; 
 
 ## 2026-12-24: Routes in `mobile/src/app`
 The specification shows `mobile/app`. The current Expo template uses `src/app`, which Expo Router supports directly.
+
+## 2026-12-24: Android phones only, picture-first design
+The owner wants Android phones of any size and nothing else for now, with screens a small child can use. Live
+transcript, translation next to it and spoken output are the core; typing is optional.
+
+## 2026-12-24: Calls over the internet, by name, after room codes
+The owner wants calls like a messaging app: choose a person and call over Wi-Fi or data. Room codes come first
+because they need no account. Names need a free DualTalk ID, contacts and push notifications. No SMS login, because
+it costs money.
+
+## 2026-12-24: Voice test before the real screens
+`/voice-test` compares Whisper base, Whisper tiny and the phone's own recognizer with real timings. ML Kit was
+chosen for translation because it is free, small and supports Bangla. The phone's recognizer may send audio to
+Google, so it is never the default and the screen says so before use.
+
+- Translation and file checksums use a small Kotlin module in `mobile/modules/dualtalk-native`, not a third-party
+  wrapper, so there is less code to trust.
+- Speech models are downloaded over HTTPS and used only after their SHA-256 matches.
+- `whisper.rn/index` is imported because the package does not export its bare name. `customConditions` is empty in
+  `tsconfig.json` so TypeScript reads that package's published types instead of its source.
+- `buffer` is a direct dependency because whisper.rn needs it and does not declare it.
+- Background audio, storage and overlay permissions are switched off.

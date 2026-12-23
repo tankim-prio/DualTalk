@@ -1,4 +1,5 @@
-import { ScrollView, StyleSheet, Text, View, useColorScheme } from 'react-native';
+import { Link } from 'expo-router';
+import { Pressable, ScrollView, StyleSheet, Text, View, useColorScheme } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { deviceStrings } from '@/localization/strings';
@@ -35,6 +36,12 @@ export default function Home() {
           <Text style={styles.cardBody}>{t.comingLater}</Text>
         </View>
 
+        <Link href="/voice-test" asChild>
+          <Pressable style={styles.button} accessibilityRole="button">
+            <Text style={styles.buttonText}>{`🎤 ${t.openVoiceTest}`}</Text>
+          </Pressable>
+        </Link>
+
         <Text style={[styles.note, { color: muted }]}>
           {t.status}
         </Text>
@@ -51,5 +58,14 @@ const styles = StyleSheet.create({
   card: { borderRadius: 16, padding: 20, minHeight: 120, justifyContent: 'flex-end' },
   cardTitle: { color: '#FFFFFF', fontSize: 22, fontWeight: '700' },
   cardBody: { color: '#E6F2F1', fontSize: 16, marginTop: 4 },
+  button: {
+    minHeight: 64,
+    borderRadius: 20,
+    paddingHorizontal: 20,
+    paddingVertical: 14,
+    justifyContent: 'center',
+    backgroundColor: '#F5B63F',
+  },
+  buttonText: { color: '#14202B', fontSize: 20, fontWeight: '700', textAlign: 'center' },
   note: { fontSize: 14, lineHeight: 20 },
 });
