@@ -6,14 +6,14 @@ Real-time two-way voice translator for **বাংলা ↔ English**, running 
 - **Connected Call:** two phones joined by a room code; each phone translates into its owner's language.
 - No paid AI API, no cloud GPU, no model training.
 
-> Early development: the app does **not** translate yet. See [PROJECT_STATUS.md](PROJECT_STATUS.md)
+> Early development: the features are built but **not yet proven on a real phone**. See [PROJECT_STATUS.md](PROJECT_STATUS.md)
 > for the honest, current state.
 
 ## Repository layout
 
 | Folder | What it holds |
 |---|---|
-| [`mobile/`](mobile/) | React Native + TypeScript app (Expo dev build, Expo Router). Pipeline interfaces, turn state machine, message sequencer. |
+| [`mobile/`](mobile/) | React Native + TypeScript app (Expo dev build, Expo Router). Together mode, calls, history and settings. |
 | [`backend/`](backend/) | Python FastAPI signaling server: guest rooms, short-lived tokens, WebRTC signaling relay. No audio or AI on the server. |
 | [`ai-engine/`](ai-engine/) | Python benchmark tools (WER/CER, BLEU/chrF, real-time factor) and test sentences. |
 | [`models/`](models/) | `model-manifest.json`: every model's version, size, SHA-256, license and status. |

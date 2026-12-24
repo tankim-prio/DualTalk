@@ -43,6 +43,11 @@ export class EndOfSpeech {
     return null;
   }
 
+  /** True while someone is in the middle of a sentence. */
+  get hearing(): boolean {
+    return this.loudMs > 0;
+  }
+
   reset(): void {
     this.rest = new Int16Array(0);
     this.lead = [];

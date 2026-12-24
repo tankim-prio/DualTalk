@@ -10,6 +10,6 @@ export const INK = '#10252E';
 
 export function usePalette() {
   return useColorScheme() === 'dark'
-    ? { page: '#0E1F28', card: '#1E3947', text: '#EEF5F4', muted: '#B4C5CA' }
-    : { page: '#E4F3F0', card: '#FFFFFF', text: INK, muted: '#4B5F66' };
+    ? { page: '#0E1F28', callPage: '#101C38', card: '#1E3947', text: '#EEF5F4', muted: '#B4C5CA' }
+    : { page: '#E4F3F0', callPage: '#E8F0FD', card: '#FFFFFF', text: INK, muted: '#4B5F66' };
 }

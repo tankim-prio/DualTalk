@@ -19,6 +19,8 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "io.github.tankimprio.dualtalk",
+      "allowBackup": false,
+      "permissions": ["android.permission.ACCESS_NETWORK_STATE"],
       "blockedPermissions": [
         "android.permission.READ_EXTERNAL_STORAGE",
         "android.permission.WRITE_EXTERNAL_STORAGE",
@@ -47,8 +49,12 @@
           "enableBackgroundRecording": false
         }
       ],
-      "expo-speech-recognition"
+      "expo-speech-recognition",
+      "expo-sqlite"
     ],
+    "extra": {
+      "signalingUrl": ""
+    },
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true

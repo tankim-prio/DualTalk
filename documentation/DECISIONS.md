@@ -54,3 +54,17 @@ engines as the voice test. Other screens wait for the phone results.
   often takes Bangla for a neighbouring language.
 - `expo-keep-awake` (MIT) keeps the screen on during a conversation. Pausing or leaving the app closes the microphone.
 - The characters and flags are exported from the approved design; icons come from `expo-symbols`.
+
+## 2026-12-24: The rest of the app built before the phone results
+The owner asked for the complete app at once, so calls, history and settings were built as well. The engines stay
+replaceable in case the phone results are poor.
+
+- **Calls:** `react-native-webrtc` (MIT) carries text on an encrypted data channel. The phone that made the room makes
+  every offer, and attempts are numbered so late signals are ignored. A sentence is kept until the other phone confirms
+  it. Sentences do not expire, because the clocks of two phones may differ.
+- **Language in calls:** each person chooses their language once. A known language is recognized better than a guessed one.
+- **No QR code:** two people who are far apart cannot scan each other's screen, and it would need the camera permission.
+- **No relay (TURN) yet:** it needs a server with a public address. Without it some mobile networks cannot connect.
+- **Server:** Render's free plan. It sleeps after 15 minutes without use and needs about a minute to wake up.
+- **Settings and history:** `expo-sqlite` (MIT). History is off until the user turns it on, holds text only, at most
+  500 sentences. Android backup is off, so it never leaves the phone.

@@ -84,12 +84,12 @@ export interface UtteranceMessage {
   timestamp: number;
 }
 
-export type TransportStatus = 'idle' | 'connecting' | 'connected' | 'reconnecting' | 'closed';
+/** waiting: the room is open and the other phone has not come yet. */
+export type TransportStatus = 'idle' | 'connecting' | 'waiting' | 'connected' | 'reconnecting' | 'closed';
 
 export interface Transport {
-  connect(roomCode: string, token: string): Promise<void>;
-  send(message: UtteranceMessage): Promise<void>;
-  onMessage(handler: (message: UtteranceMessage) => void): () => void;
-  onStatus(handler: (status: TransportStatus) => void): () => void;
-  close(): Promise<void>;
+  start(): void;
+  /** Final text only. Kept until the other phone confirms it. */
+  send(text: string, language: LanguageCode): void;
+  close(): void;
 }

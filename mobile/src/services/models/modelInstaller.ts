@@ -13,6 +13,12 @@ export function installedModel(size: WhisperSize): string | null {
   return file.exists && file.size === WHISPER_MODELS[size].size_bytes ? file.uri : null;
 }
 
+/** Frees the space; the model can be downloaded again. */
+export function removeModel(size: WhisperSize): void {
+  const file = modelFile(size);
+  if (file.exists) file.delete();
+}
+
 /** Downloads to a temporary name, verifies the checksum, then moves the file into place. */
 export async function installModel(
   size: WhisperSize,

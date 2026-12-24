@@ -26,7 +26,7 @@ ASR → UtteranceMessage(text, bn) ───────────────
 - The backend only brokers signaling. It never sees audio or transcripts.
 - Each receiver translates into its own language, so the sender doesn't need the other's model.
 - `MessageSequencer` (`mobile/src/services/transport/messageSequencer.ts`) delivers final
-  messages in order, once, and drops stale ones.
+  messages in order, once. `CallConnection` resends unconfirmed ones after a reconnection.
 
 ## Replaceable interfaces
 
