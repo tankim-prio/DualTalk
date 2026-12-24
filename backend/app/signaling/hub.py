@@ -5,7 +5,7 @@ import json
 import time
 from dataclasses import dataclass
 
-from fastapi import WebSocket
+from fastapi import WebSocket, WebSocketDisconnect
 
 ALLOWED_TYPES = {"offer", "answer", "ice", "bye", "ping"}
 
@@ -49,6 +49,23 @@ class TokenBucket:
         return False
 
 
+class AddressLimiter:
+    """Slows down guessing of room codes, per network address."""
+
+    def __init__(self, rate: float, burst: int, max_addresses: int = 10_000) -> None:
+        self._rate = rate
+        self._burst = burst
+        self._max = max_addresses
+        self._buckets: dict[str, TokenBucket] = {}
+
+    def allow(self, address: str) -> bool:
+        bucket = self._buckets.pop(address, None) or TokenBucket(rate=self._rate, burst=self._burst)
+        self._buckets[address] = bucket  # Newest last, so the oldest is dropped first.
+        if len(self._buckets) > self._max:
+            del self._buckets[next(iter(self._buckets))]
+        return bucket.allow()
+
+
 class SignalingHub:
     def __init__(self) -> None:
         # room code -> peer id -> socket
@@ -57,13 +74,15 @@ class SignalingHub:
     def add(self, room: str, peer: str, ws: WebSocket) -> None:
         self._sockets.setdefault(room, {})[peer] = ws
 
-    def remove(self, room: str, peer: str) -> None:
+    def remove(self, room: str, peer: str, ws: WebSocket) -> bool:
+        """Removes this socket; a newer one of the same peer stays."""
         peers = self._sockets.get(room)
-        if peers is None:
-            return
-        peers.pop(peer, None)
+        if peers is None or peers.get(peer) is not ws:
+            return False
+        del peers[peer]
         if not peers:
             del self._sockets[room]
+        return True
 
     def others(self, room: str, peer: str) -> list[WebSocket]:
         return [ws for p, ws in self._sockets.get(room, {}).items() if p != peer]
@@ -72,6 +91,9 @@ class SignalingHub:
         message = {**message, "from": sender}
         sent = 0
         for ws in self.others(room, sender):
-            await ws.send_json(message)
+            try:
+                await ws.send_json(message)
+            except (RuntimeError, WebSocketDisconnect):
+                continue  # That phone is just leaving; its own handler cleans up.
             sent += 1
         return sent

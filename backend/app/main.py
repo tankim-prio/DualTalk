@@ -4,14 +4,15 @@ Responsibilities (spec §3, §8): guest rooms, short-lived tokens and WebRTC
 signaling. Speech recognition, translation and TTS run on the phones.
 """
 
-from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect, status
+from fastapi import Depends, FastAPI, HTTPException, Request, WebSocket, WebSocketDisconnect, status
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
 from app.config import Settings, get_settings
+from app.security.ice import IceServer, ice_servers
 from app.security.tokens import InvalidToken, issue_token, verify_token
 from app.sessions.rooms import RoomError, RoomManager, normalize_code
-from app.signaling.hub import SignalError, SignalingHub, TokenBucket, parse_signal
+from app.signaling.hub import AddressLimiter, SignalError, SignalingHub, TokenBucket, parse_signal
 
 ERROR_STATUS = {"not_found": 404, "full": 409, "capacity": 503}
 
@@ -21,6 +22,7 @@ class RoomTicket(BaseModel):
     peer_id: str
     token: str
     expires_at: int
+    ice_servers: list[IceServer]
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -28,6 +30,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app = FastAPI(title="DualTalk signaling", version="0.1.0")
     rooms = RoomManager(settings.room_ttl_seconds, settings.max_rooms)
     hub = SignalingHub()
+    limiter = AddressLimiter(settings.join_rate_per_second, settings.join_burst)
+
+    def limit(request: Request) -> None:
+        address = request.headers.get(settings.client_ip_header) if settings.client_ip_header else None
+        if not limiter.allow(address or (request.client.host if request.client else "unknown")):
+            raise HTTPException(status_code=429, detail="too many attempts, wait a little")
 
     if settings.cors_origins:
         app.add_middleware(
@@ -40,7 +48,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     def ticket(room_code: str, peer_id: str, expires_at: float) -> RoomTicket:
         ttl = min(settings.token_ttl_seconds, max(1, int(expires_at - rooms._now())))
         token = issue_token(settings.token_secret, room_code, peer_id, ttl)
-        return RoomTicket(room_code=room_code, peer_id=peer_id, token=token, expires_at=int(rooms._now() + ttl))
+        return RoomTicket(
+            room_code=room_code,
+            peer_id=peer_id,
+            token=token,
+            expires_at=int(rooms._now() + ttl),
+            ice_servers=ice_servers(settings, peer_id),
+        )
 
     def http_error(err: RoomError) -> HTTPException:
         return HTTPException(status_code=ERROR_STATUS.get(err.code, 400), detail=str(err))
@@ -49,7 +63,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     def health() -> dict:
         return {"status": "ok"}
 
-    @app.post("/rooms", status_code=status.HTTP_201_CREATED, response_model=RoomTicket)
+    @app.post("/rooms", status_code=status.HTTP_201_CREATED, response_model=RoomTicket, dependencies=[Depends(limit)])
     def create_room() -> RoomTicket:
         try:
             room, peer_id = rooms.create()
@@ -57,7 +71,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             raise http_error(err) from err
         return ticket(room.code, peer_id, room.expires_at)
 
-    @app.post("/rooms/{code}/join", response_model=RoomTicket)
+    @app.post("/rooms/{code}/join", response_model=RoomTicket, dependencies=[Depends(limit)])
     def join_room(code: str) -> RoomTicket:
         try:
             room, peer_id = rooms.join(code)
@@ -97,12 +111,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     continue
                 await hub.relay(code, claims.peer_id, message)
                 if message["type"] == "bye":
+                    # The call is over, so its code must not work again.
+                    rooms.close(code)
+                    await ws.close()
                     break
         except WebSocketDisconnect:
             pass
         finally:
-            hub.remove(code, claims.peer_id)
-            await hub.relay(code, claims.peer_id, {"type": "peer-left"})
+            # False when the same phone has already reconnected.
+            if hub.remove(code, claims.peer_id, ws):
+                await hub.relay(code, claims.peer_id, {"type": "peer-left"})
 
     return app
 

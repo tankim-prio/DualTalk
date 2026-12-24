@@ -1,0 +1,22 @@
+# Free call server on Render. It only introduces the two phones; it never receives voice or text.
+services:
+  - type: web
+    name: dualtalk-signaling
+    runtime: python
+    plan: free
+    region: singapore
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT --no-access-log
+    healthCheckPath: /health
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.11.11"
+      - key: DUALTALK_ENVIRONMENT
+        value: production
+      - key: DUALTALK_TOKEN_SECRET
+        generateValue: true
+      # Set by the proxy in front of Render, so callers cannot fake it.
+      - key: DUALTALK_CLIENT_IP_HEADER
+        value: cf-connecting-ip

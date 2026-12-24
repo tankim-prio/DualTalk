@@ -1,9 +1,14 @@
+import base64
+import hashlib
+import hmac
+
 import pytest
 from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
 from app.config import Settings
 from app.main import create_app
+from app.security.ice import ice_servers
 from app.security.tokens import InvalidToken, issue_token, verify_token
 
 SECRET = "test-secret-0123456789"
@@ -76,3 +81,47 @@ def test_token_expiry_and_tampering() -> None:
         verify_token(SECRET, token, now=2000)
     with pytest.raises(InvalidToken):
         verify_token("another-secret-xxxxxxxx", token, now=1030)
+
+
+def test_ending_a_call_retires_the_code(client: TestClient) -> None:
+    host = client.post("/rooms").json()
+    code = host["room_code"]
+    with client.websocket_connect(f"/ws/rooms/{code}?token={host['token']}") as ws:
+        ws.send_json({"type": "bye"})
+        with pytest.raises(WebSocketDisconnect):
+            ws.receive_json()
+    assert client.post(f"/rooms/{code}/join").status_code == 404
+
+
+def test_reconnecting_phone_stays_reachable(client: TestClient) -> None:
+    host = client.post("/rooms").json()
+    code = host["room_code"]
+    guest = client.post(f"/rooms/{code}/join").json()
+    url = f"/ws/rooms/{code}?token="
+    with client.websocket_connect(url + guest["token"]) as ws_guest:
+        with client.websocket_connect(url + host["token"]) as old:
+            assert ws_guest.receive_json()["type"] == "peer-joined"
+            with client.websocket_connect(url + host["token"]) as new:
+                assert ws_guest.receive_json()["type"] == "peer-joined"
+                old.close()
+                ws_guest.send_json({"type": "ping"})
+                assert ws_guest.receive_json() == {"type": "pong"}
+                ws_guest.send_json({"type": "offer", "sdp": "v=0"})
+                assert new.receive_json()["type"] == "offer"
+
+
+def test_guessing_codes_is_slowed_down() -> None:
+    client = TestClient(create_app(Settings(token_secret=SECRET, join_burst=3, join_rate_per_second=0.001)))
+    codes = [client.post("/rooms/ZZZZZZ/join").status_code for _ in range(4)]
+    assert codes == [404, 404, 404, 429]
+
+
+def test_turn_password_is_time_limited() -> None:
+    settings = Settings(
+        token_secret=SECRET, room_ttl_seconds=60, stun_urls=[], turn_urls=["turn:example.org"], turn_secret="north"
+    )
+    [server] = ice_servers(settings, "peer", now=1000)
+    assert server.username == "1060:peer"
+    expected = hmac.new(b"north", b"1060:peer", hashlib.sha1).digest()
+    assert base64.b64decode(server.credential) == expected
+    assert ice_servers(Settings(token_secret=SECRET), "peer")[0].username is None

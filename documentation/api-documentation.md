@@ -10,9 +10,10 @@ Creates a guest room and admits the caller as the first peer.
 
 `201`
 ```json
-{ "room_code": "K7QH3M", "peer_id": "x1Yz…", "token": "<signed>", "expires_at": 1797500000 }
+{ "room_code": "K7QH3M", "peer_id": "x1Yz…", "token": "<signed>", "expires_at": 1797500000,
+  "ice_servers": [{ "urls": ["stun:…"], "username": null, "credential": null }] }
 ```
-`503` if the server is at room capacity.
+`429` too many attempts from one address · `503` if the server is at room capacity.
 
 ## `POST /rooms/{code}/join`
 Admits the second peer. The code is case-insensitive; spaces and dashes are ignored.
@@ -26,9 +27,9 @@ Client → server (JSON, max 64 KB, rate limited):
 
 | `type` | Purpose |
 |---|---|
-| `offer`, `answer` | SDP, relayed to the other peer |
+| `offer`, `answer` | SDP and `attempt` number, relayed. A guest's `offer` without SDP asks the host for a new attempt |
 | `ice` | ICE candidate, relayed |
-| `bye` | Leaving; relayed, then the socket closes |
+| `bye` | Call over; relayed, the room code is retired and the socket closes |
 | `ping` | Server replies `{"type":"pong"}` |
 
 Server → client: relayed messages gain a `from` field (sender peer ID). The server also sends
@@ -48,3 +49,6 @@ Server → client: relayed messages gain a `from` field (sender peer ID). The se
   "timestamp": 1797500000123
 }
 ```
+
+Also on the data channel: `{"type":"hello","language":"bn"}` when it opens, `{"type":"ack","sequence":12}` for every
+sentence received, and `{"type":"bye"}` when hanging up.
