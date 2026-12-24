@@ -1,6 +1,7 @@
 import { requestRecordingPermissionsAsync, useAudioStream } from 'expo-audio';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { AppState } from 'react-native';
 
 import { WhisperAsr } from '@/services/asr/whisperAsr';
 import { EndOfSpeech } from '@/services/audio/endOfSpeech';
@@ -14,6 +15,18 @@ const SAMPLE_RATE = 16000;
 const KEEP_AWAKE = 'conversation';
 /** Ignored after the phone speaks, so the end of its own voice is not heard as a person. */
 const ECHO_GUARD_MS = 400;
+
+/** Waits while the app is out of sight, so the microphone never opens in the background. */
+function untilVisible(): Promise<void> {
+  if (AppState.currentState !== 'background') return Promise.resolve();
+  return new Promise((resolve) => {
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state !== 'active') return;
+      subscription.remove();
+      resolve();
+    });
+  });
+}
 
 /** Microphone that hands over whole sentences, plus speech recognition for them. */
 export function useSentenceMic(options: {
@@ -95,6 +108,8 @@ export function useSentenceMic(options: {
       whisper.current = { size, asr };
     }
 
+    await untilVisible();
+    if (session.current !== id) return false;
     detector.reset();
     listenAfter.current = 0;
     micOn.current = true;

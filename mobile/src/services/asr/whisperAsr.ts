@@ -13,6 +13,8 @@ export function cleanTranscript(text: string): string {
 /** whisper.cpp, running fully on the phone. Expects 16 kHz mono 16-bit audio. */
 export class WhisperAsr implements ASREngine {
   private context: WhisperContext | null = null;
+  /** whisper.cpp refuses a second sentence while it works on one, for example after pausing and continuing. */
+  private last: Promise<unknown> = Promise.resolve();
 
   constructor(readonly id: string) {}
 
@@ -21,7 +23,16 @@ export class WhisperAsr implements ASREngine {
     this.context = await initWhisper({ filePath: modelPath, useGpu: false });
   }
 
-  async transcribe(
+  transcribe(
+    audio: Int16Array,
+    options: { languageHint?: LanguageCode; allowed: LanguageCode[] },
+  ): Promise<TranscriptSegment> {
+    const result = this.last.then(() => this.recognize(audio, options));
+    this.last = result.catch(() => {});
+    return result;
+  }
+
+  private async recognize(
     audio: Int16Array,
     { languageHint, allowed }: { languageHint?: LanguageCode; allowed: LanguageCode[] },
   ): Promise<TranscriptSegment> {

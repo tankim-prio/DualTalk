@@ -16,6 +16,15 @@ export const mlkitTranslator: Translator = {
   },
 };
 
+const DOWNLOAD_LIMIT_MS = 4 * 60_000;
+
+/** ML Kit waits silently when there is no internet, so the wait has a limit. */
 export async function downloadTranslation(languages: LanguageCode[]): Promise<void> {
-  for (const language of languages) await nativeTools.downloadLanguage(language);
+  for (const language of languages) {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const tooLong = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => reject(new Error('network')), DOWNLOAD_LIMIT_MS);
+    });
+    await Promise.race([nativeTools.downloadLanguage(language), tooLong]).finally(() => clearTimeout(timer));
+  }
 }

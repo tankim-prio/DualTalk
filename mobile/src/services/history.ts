@@ -37,6 +37,15 @@ function db(): SQLiteDatabase {
 /** Saves text only, never sound, and only when the user has turned history on. */
 export function saveSentence(item: Omit<HistoryItem, 'id' | 'at'>): void {
   if (!getSettings().keepHistory) return;
+  try {
+    insert(item);
+  } catch (e) {
+    // A full phone must not stop the conversation.
+    console.warn('History was not saved', e);
+  }
+}
+
+function insert(item: Omit<HistoryItem, 'id' | 'at'>): void {
   db().runSync(
     'INSERT INTO sentences (at, mode, source, bn, en) VALUES (?, ?, ?, ?, ?)',
     Date.now(), item.mode, item.source, item.bn, item.en,

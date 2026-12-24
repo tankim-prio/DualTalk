@@ -24,6 +24,8 @@ async function findVoice(language: LanguageCode) {
 /** The voice already installed on the phone. */
 export class SystemTts implements SpeechSynthesizer {
   readonly id = 'android-system-tts';
+  /** Increases on stop, so a voice that is still being prepared stays silent. */
+  private stops = 0;
 
   async hasVoice(language: LanguageCode): Promise<boolean> {
     return (await findVoice(language)) !== undefined;
@@ -34,9 +36,17 @@ export class SystemTts implements SpeechSynthesizer {
     language: LanguageCode,
     options: { rate?: number; onStart?: () => void } = {},
   ): Promise<void> {
+    const { stops } = this;
     const voice = await findVoice(language);
+    if (stops !== this.stops) return;
     if (!voice) throw new Error('no-voice');
+    let timer: ReturnType<typeof setTimeout> | undefined;
     await new Promise<void>((resolve, reject) => {
+      // A voice engine that never reports back must not keep the microphone closed for good.
+      timer = setTimeout(() => {
+        void Speech.stop();
+        reject(new Error('voice-stuck'));
+      }, 10_000 + text.length * 200);
       Speech.speak(text, {
         language: LOCALE[language],
         voice: voice.identifier,
@@ -46,10 +56,11 @@ export class SystemTts implements SpeechSynthesizer {
         onStopped: () => resolve(),
         onError: (error) => reject(error),
       });
-    });
+    }).finally(() => clearTimeout(timer));
   }
 
   async stop(): Promise<void> {
+    this.stops += 1;
     await Speech.stop();
   }
 }

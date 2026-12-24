@@ -68,3 +68,12 @@ replaceable in case the phone results are poor.
 - **Server:** Render's free plan. It sleeps after 15 minutes without use and needs about a minute to wake up.
 - **Settings and history:** `expo-sqlite` (MIT). History is off until the user turns it on, holds text only, at most
   500 sentences. Android backup is off, so it never leaves the phone.
+
+## 2026-12-24: Code review before the first phone test
+- **Room noise:** the quietest moment of the last 3 seconds is taken as the room. The earlier slowly rising estimate
+  needed up to 15 seconds beside a fan before it noticed that a person had stopped talking.
+- The microphone waits until the app is visible, sentences are recognized one at a time, and a voice engine that never
+  answers is given up on, so a conversation cannot get stuck.
+- **Bangla accuracy is the largest open risk.** Even Whisper large-v3 without extra training has a 30% character error
+  rate on Bangla FLEURS (BuzzASR/bengali model card); the app uses the far smaller base model. If the phone test
+  confirms this, compare the phone's own recognizer and Bangla fine-tuned Whisper models.

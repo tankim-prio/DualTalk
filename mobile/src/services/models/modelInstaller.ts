@@ -33,7 +33,11 @@ export async function installModel(
   try {
     await File.createDownloadTask(model.url, partial, {
       onProgress: ({ bytesWritten }) => onProgress(Math.min(1, bytesWritten / model.size_bytes)),
-    }).downloadAsync();
+    })
+      .downloadAsync()
+      .catch(() => {
+        throw new Error('network');
+      });
     if ((await nativeTools.sha256(partial.uri)) !== model.sha256) throw new Error('bad-file');
     const target = modelFile(size);
     if (target.exists) target.delete();

@@ -5,6 +5,12 @@ const RATE = 16000;
 const sound = (ms: number, loudness: number) =>
   Int16Array.from({ length: (RATE * ms) / 1000 }, (_, i) => Math.sin(i / 4) * loudness * 32767);
 
+/** Speech: loud syllables with tiny gaps in which only the room is heard. */
+function talk(ms: number, loudness: number, room: number): Int16Array {
+  const parts = Array.from({ length: Math.ceil(ms / 260) }, () => [sound(180, loudness), sound(80, room)]).flat();
+  return Int16Array.from(parts.flatMap((part) => Array.from(part)));
+}
+
 /** Feeds audio in odd-sized pieces, as a phone does, and collects the sentences. */
 function feed(detector: EndOfSpeech, ...parts: Int16Array[]): number[] {
   const found: number[] = [];
@@ -36,11 +42,26 @@ describe('end of speech', () => {
   });
 
   it('cuts very long speech', () => {
-    expect(feed(new EndOfSpeech(), sound(15500, 0.2))[0]).toBeCloseTo(15000, -2);
+    expect(feed(new EndOfSpeech(), sound(1000, 0.001), talk(16000, 0.2, 0.001))[0]).toBeCloseTo(15000, -2);
   });
 
   it('finds the next sentence too', () => {
     const one = [sound(600, 0.2), sound(1100, 0.001)];
     expect(feed(new EndOfSpeech(), ...one, ...one)).toHaveLength(2);
+  });
+
+  it.each([0.005, 0.015, 0.03, 0.06])('works beside a steady fan of loudness %s', (fan) => {
+    const start = sound(100, 0); // Microphones begin with pure zeros.
+    expect(feed(new EndOfSpeech(), start, sound(30000, fan))).toEqual([]);
+    const found = feed(new EndOfSpeech(), start, sound(2000, fan), talk(2080, 0.3, fan), sound(5000, fan));
+    expect(found).toHaveLength(1);
+    expect(found[0]).toBeGreaterThan(2900);
+    expect(found[0]).toBeLessThan(3400);
+  });
+
+  it('settles down after a fan is switched on', () => {
+    const found = feed(new EndOfSpeech(), sound(3000, 0.001), sound(20000, 0.04));
+    expect(found.length).toBeLessThanOrEqual(1);
+    expect(found[0] ?? 0).toBeLessThan(5000);
   });
 });

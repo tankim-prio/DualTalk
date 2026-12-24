@@ -12,6 +12,14 @@ export const END_OF_SPEECH = {
   maxMs: 15000,
 };
 
+/** The quietest moment of the last 3 s is the room itself: even fast talk has tiny gaps. */
+const ROOM_WINDOWS = 150;
+/** Until half a second is heard, the room is taken to be no louder than this. */
+const FIRST_WINDOWS = 25;
+const FIRST_ROOM = 0.02;
+/** Microphones start with pure zeros, which say nothing about the room. */
+const NO_SIGNAL = 0.0003;
+
 /**
  * Finds whole sentences in 16 kHz microphone audio by loudness. It follows
  * the room's background noise, so a steady fan does not count as speech.
@@ -22,7 +30,8 @@ export class EndOfSpeech {
   private speech: Int16Array[] = [];
   private loudMs = 0;
   private quietMs = 0;
-  private noise = 0.003;
+  /** Kept between sentences, because the room stays the same. */
+  private recent: number[] = [];
   /** Loudness of the latest sound, 0 to 1, for the sound bars. */
   level = 0;
 
@@ -62,9 +71,11 @@ export class EndOfSpeech {
     for (const s of part) sum += s * s;
     const rms = Math.sqrt(sum / part.length) / 32768;
     this.level = Math.min(1, rms * 8);
-    // Drops at once, rises slowly.
-    this.noise = rms < this.noise ? Math.max(rms, 0.0005) : this.noise * 1.002;
-    const loud = rms > Math.max(0.008, this.noise * 3);
+    if (rms > NO_SIGNAL) this.recent.push(rms);
+    if (this.recent.length > ROOM_WINDOWS) this.recent.shift();
+    const quietest = this.recent.length > 0 ? Math.min(...this.recent) : 0;
+    const room = this.recent.length < FIRST_WINDOWS ? Math.min(quietest, FIRST_ROOM) : quietest;
+    const loud = rms > Math.max(0.008, room * 3);
 
     if (this.speech.length === 0) {
       this.lead.push(part);
