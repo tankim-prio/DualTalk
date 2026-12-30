@@ -57,6 +57,13 @@ export class EndOfSpeech {
     return this.loudMs > 0;
   }
 
+  /** Hands over what was said so far, or null when that is too short. */
+  flush(): Int16Array | null {
+    const said = this.loudMs >= END_OF_SPEECH.minSpeechMs ? this.join() : null;
+    this.reset();
+    return said;
+  }
+
   reset(): void {
     this.rest = new Int16Array(0);
     this.lead = [];

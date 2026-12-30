@@ -4,6 +4,7 @@ import { AppState } from 'react-native';
 
 import { saveSentence } from '@/services/history';
 import { getSettings } from '@/services/settings';
+import { codeOf } from '@/services/errors';
 import { CallConnection } from '@/services/transport/callConnection';
 import { createRoom, joinRoom, signalingAddress, type RoomTicket } from '@/services/transport/rooms';
 import { createPeer } from '@/services/transport/webrtc';
@@ -30,7 +31,6 @@ const PHASES: Partial<Record<TransportStatus, CallPhase>> = {
 };
 /** The voice waits this long at most for a sentence being said here to finish. */
 const MAX_WAIT_MS = 8000;
-const codeOf = (error: unknown) => (error instanceof Error ? error.message : String(error));
 const pauseFor = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** Call between two phones. Each person speaks and hears their own language. */
@@ -108,6 +108,7 @@ export function useCall() {
       // Do not talk over a sentence this person is still saying.
       for (let waited = 0; mic.isHearing() && waited < MAX_WAIT_MS; waited += 200) await pauseFor(200);
       if (run.current !== id) return;
+      mic.finishSentence();
       setCurrent({ mine: false, text: message.text, translation });
       remember(message.source_language, mine, message.text, translation);
       speakingRef.current = true;

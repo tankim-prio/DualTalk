@@ -12,7 +12,12 @@ export const mlkitTranslator: Translator = {
   },
 
   async translate(text, source, target): Promise<TranslationResult> {
-    return { text: await nativeTools.translate(text, source, target), source, target };
+    try {
+      return { text: await nativeTools.translate(text, source, target), source, target };
+    } catch (e) {
+      console.warn('Translation failed', e);
+      throw new Error('translate-failed');
+    }
   },
 };
 

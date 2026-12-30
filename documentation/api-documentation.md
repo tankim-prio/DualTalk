@@ -13,15 +13,17 @@ Creates a guest room and admits the caller as the first peer.
 { "room_code": "K7QH3M", "peer_id": "x1Yz…", "token": "<signed>", "expires_at": 1797500000,
   "ice_servers": [{ "urls": ["stun:…"], "username": null, "credential": null }] }
 ```
-`429` too many attempts from one address · `503` if the server is at room capacity.
+`429` too many attempts, or too many open rooms, from one address · `503` if the server is at room capacity.
 
 ## `POST /rooms/{code}/join`
 Admits the second peer. The code is case-insensitive; spaces and dashes are ignored.
 
-`200` same shape as above · `404` unknown/expired room · `409` room already has two people.
+`200` same shape as above · `404` unknown/expired room · `409` room already has two people. A phone that joined but did not
+connect within 10 seconds gives up its place, so it can try again when the answer was lost.
 
 ## `WS /ws/rooms/{code}?token=<token>`
-Closes with `4401` for an invalid/expired token, `4403` if the token is for another room.
+Closes with `4401` for an invalid/expired token, `4403` if the token is for another room, `4409`
+when a newer connection of the same phone replaces this one.
 
 Client → server (JSON, max 64 KB, rate limited):
 

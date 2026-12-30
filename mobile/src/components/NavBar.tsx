@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { deviceStrings } from '@/localization/strings';
+import { useStrings } from '@/localization/useStrings';
 
 import { Icon } from './RoundButton';
 import { TEAL, usePalette } from './theme';
@@ -14,7 +14,7 @@ const PAGES = [
 
 /** Bottom bar. Back always returns to the home page. */
 export function NavBar({ current }: { current: (typeof PAGES)[number]['id'] }) {
-  const t = deviceStrings();
+  const t = useStrings();
   const palette = usePalette();
   const names = { home: t.home, history: t.history, settings: t.settings };
   const open = (page: (typeof PAGES)[number]) => {

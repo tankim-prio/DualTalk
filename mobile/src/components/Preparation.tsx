@@ -1,7 +1,8 @@
 import { Linking, StyleSheet, Text } from 'react-native';
 
 import type { usePreparation } from '@/hooks/usePreparation';
-import { deviceStrings, errorText } from '@/localization/strings';
+import { errorText } from '@/localization/strings';
+import { useStrings } from '@/localization/useStrings';
 import { useSettings } from '@/services/settings';
 
 import { usePalette } from './theme';
@@ -13,7 +14,7 @@ export function openVoiceSettings(): void {
 
 /** Shown until the speech model and translation are on the phone. */
 export function Preparation({ preparation }: { preparation: ReturnType<typeof usePreparation> }) {
-  const t = deviceStrings();
+  const t = useStrings();
   const palette = usePalette();
   const { engine } = useSettings();
   const { ready, download, error, prepare } = preparation;
@@ -44,7 +45,7 @@ export function Preparation({ preparation }: { preparation: ReturnType<typeof us
 
 /** Tells how to add a voice when the phone lacks one. */
 export function MissingVoice({ preparation }: { preparation: ReturnType<typeof usePreparation> }) {
-  const t = deviceStrings();
+  const t = useStrings();
   const palette = usePalette();
   const { voices } = preparation;
   if (!voices || (voices.bn && voices.en)) return null;

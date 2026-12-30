@@ -8,7 +8,9 @@ import { NavBar } from '@/components/NavBar';
 import { RoundButton } from '@/components/RoundButton';
 import { BLUE, RED, TEAL, usePalette } from '@/components/theme';
 import { WideButton } from '@/components/WideButton';
-import { deviceStrings, errorText } from '@/localization/strings';
+import { errorText } from '@/localization/strings';
+import { useStrings } from '@/localization/useStrings';
+import { codeOf } from '@/services/errors';
 import { deleteAllSentences, deleteSentence, listSentences } from '@/services/history';
 import { updateSettings, useSettings } from '@/services/settings';
 import { SystemTts } from '@/services/tts/systemTts';
@@ -18,7 +20,7 @@ const tts = new SystemTts();
 
 /** Saved sentences, text only, on this phone only. */
 export default function History() {
-  const t = deviceStrings();
+  const t = useStrings();
   const palette = usePalette();
   const { keepHistory, rate } = useSettings();
   const [items, setItems] = useState(listSentences);
@@ -32,7 +34,7 @@ export default function History() {
       await tts.stop();
       await tts.speak(text, language, { rate });
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(codeOf(e));
     }
   };
 

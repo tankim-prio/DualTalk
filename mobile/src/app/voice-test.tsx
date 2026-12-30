@@ -5,7 +5,8 @@ import { Linking, Pressable, ScrollView, Share, StyleSheet, Text, useColorScheme
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useVoiceTest } from '@/hooks/useVoiceTest';
-import { deviceStrings, errorText } from '@/localization/strings';
+import { errorText } from '@/localization/strings';
+import { useStrings } from '@/localization/useStrings';
 import { formatReport, seconds, type EngineChoice } from '@/services/feasibility/voiceTestReport';
 import type { LanguageCode } from '@/types/pipeline';
 
@@ -45,7 +46,7 @@ function Button(props: {
 
 /** Check of the real speech, translation and voice tools before the full design is built. */
 export default function VoiceTest() {
-  const t = deviceStrings();
+  const t = useStrings();
   const c = useColorScheme() === 'dark' ? DARK : LIGHT;
   const v = useVoiceTest();
   const busy = v.step !== 'idle';

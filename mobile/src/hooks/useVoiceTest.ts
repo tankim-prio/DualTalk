@@ -10,6 +10,8 @@ import { installedSpeech, installSpeech } from '@/services/models/modelInstaller
 import { WHISPER_MODELS } from '@/services/models/whisperModels';
 import { downloadTranslation, mlkitTranslator } from '@/services/translation/mlkitTranslator';
 import { SystemTts } from '@/services/tts/systemTts';
+import { codeOf } from '@/services/errors';
+import { otherLanguage as other } from '@/services/languages';
 import type { LanguageCode } from '@/types/pipeline';
 
 export type Step = 'idle' | 'starting' | 'listening' | 'recognizing' | 'translating' | 'speaking';
@@ -17,8 +19,6 @@ export type Step = 'idle' | 'starting' | 'listening' | 'recognizing' | 'translat
 const SAMPLE_RATE = 16000;
 const MAX_RECORDING_MS = 15000;
 const SILENCE = 0.002;
-const other = (l: LanguageCode): LanguageCode => (l === 'bn' ? 'en' : 'bn');
-const codeOf = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
 /** Runs one sentence at a time: microphone → text → translation → voice, with real timings. */
 export function useVoiceTest() {

@@ -18,7 +18,7 @@ A full audit including indirect dependencies is required before any public relea
 | buffer | MIT | Needed by whisper.rn |
 | Google ML Kit Translation 17.0.3 | Proprietary, free; ML Kit terms | Translation on the phone |
 | TypeScript | Apache-2.0 | Development only |
-| Jest, ESLint | MIT | Development only |
+| Jest, ESLint, test-renderer | MIT | Development only |
 | FastAPI, Pydantic, pydantic-settings | MIT | Signaling server |
 | Uvicorn, HTTPX | BSD-3-Clause | Server and server tests |
 | pytest | MIT | Development only |

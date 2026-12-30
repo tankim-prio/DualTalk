@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 
-import { installedSpeech, installSpeech } from '@/services/models/modelInstaller';
+import { codeOf } from '@/services/errors';
+import { installedSpeech, installSpeech, isInstalling } from '@/services/models/modelInstaller';
 import { useSettings } from '@/services/settings';
 import { downloadTranslation, mlkitTranslator } from '@/services/translation/mlkitTranslator';
 import { SystemTts } from '@/services/tts/systemTts';
@@ -26,7 +27,7 @@ export function usePreparation() {
       setVoices({ bn: await tts.hasVoice('bn'), en: await tts.hasVoice('en') });
     } catch (e) {
       setReady(false);
-      setError(e instanceof Error ? e.message : String(e));
+      setError(codeOf(e));
     }
   }, [engine]);
 
@@ -54,11 +55,23 @@ export function usePreparation() {
       await downloadTranslation(['bn', 'en']);
       await refresh();
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(codeOf(e));
     } finally {
       setDownload(null);
     }
   };
+
+  const prepareRef = useRef(prepare);
+  useEffect(() => {
+    prepareRef.current = prepare;
+  });
+  useEffect(() => {
+    // A download started on another screen is still running: show it here as well.
+    const join = setTimeout(() => {
+      if (isInstalling(engine)) void prepareRef.current();
+    }, 0);
+    return () => clearTimeout(join);
+  }, [engine]);
 
   return { ready, voices, download, error, prepare };
 }

@@ -8,20 +8,31 @@ import { MissingVoice, Preparation } from '@/components/Preparation';
 import { RoundButton } from '@/components/RoundButton';
 import { FACES, StatusRow, TalkBox } from '@/components/TalkBox';
 import { AMBER, CORAL, RED, TEAL, usePalette } from '@/components/theme';
+import { useConfirmLeave } from '@/hooks/useConfirmLeave';
 import { useLiveTalk } from '@/hooks/useLiveTalk';
 import { usePreparation } from '@/hooks/usePreparation';
-import { deviceStrings, errorText } from '@/localization/strings';
+import { errorText } from '@/localization/strings';
+import { useStrings } from '@/localization/useStrings';
 import type { LanguageCode } from '@/types/pipeline';
 
 const PHONE = require('@/assets/images/talk/phone.png');
 
 /** Side by side on one phone. Everything after the first press is hands-free. */
 export default function Live() {
-  const t = deviceStrings();
+  const t = useStrings();
   const palette = usePalette();
   const talk = useLiveTalk();
   const preparation = usePreparation();
   const { state, current } = talk;
+  const askLeave = useConfirmLeave({
+    active: state !== 'idle',
+    title: t.leaveTalk,
+    body: t.leaveTalkBody,
+    onLeave: () => {
+      talk.stop();
+      router.back();
+    },
+  });
 
   const status = {
     idle: '',
@@ -121,7 +132,7 @@ export default function Live() {
   return (
     <SafeAreaView style={[styles.root, { backgroundColor: palette.page }]}>
       <View style={styles.top}>
-        <RoundButton icon="arrow_back" label={t.back} hideLabel size={52} onPress={() => router.back()} />
+        <RoundButton icon="arrow_back" label={t.back} hideLabel size={52} onPress={() => (state === 'idle' ? router.back() : askLeave())} />
         <LanguagePair />
         <View style={styles.topSpace} />
       </View>

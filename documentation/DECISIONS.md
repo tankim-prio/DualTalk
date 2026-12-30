@@ -99,3 +99,15 @@ The original Whisper base model writes Bangla in Latin letters, so its text cann
   recognizer on the phone, and look for or train a better small Bangla model.
 - WebRTC on Android closes the app when a connection helper has an empty user name. The server now leaves such fields
   out, and the app removes them as well.
+
+## 2026-12-31: Fixes after a full review
+- **App language is a setting,** with a switch on the first screen. Many phones in Bangladesh are set to English, so the
+  first guess also uses the time zone (Asia/Dhaka means Bangla).
+- **Leaving a conversation asks first,** for the phone's back button and the arrow. The red buttons still end at once.
+- **One download per file for the whole app.** Another screen joins the running download instead of deleting it.
+- **When the other person's words must be spoken after the 8 s wait,** the half-said sentence here is translated as it is
+  instead of being thrown away.
+- **test-renderer (MIT)** is now a direct development dependency. It was already installed through jest-expo and lets the
+  conversation and call hooks be tested. It is not part of the app.
+- node-forge, used only by build tools, was updated because of published weaknesses. The minimatch notices stay: they
+  concern build tools only and the offered fix would downgrade Expo.

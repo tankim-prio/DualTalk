@@ -9,8 +9,8 @@ describe('saved settings', () => {
   });
 
   it('keeps valid choices and replaces damaged ones', () => {
-    expect(readSettings('{"engine":"tiny","rate":0.75,"keepHistory":true,"myLanguage":"en"}')).toEqual({
-      engine: 'tiny', rate: 0.75, keepHistory: true, myLanguage: 'en',
+    expect(readSettings('{"engine":"tiny","rate":0.75,"keepHistory":true,"appLanguage":"bn","myLanguage":"en"}')).toEqual({
+      engine: 'tiny', rate: 0.75, keepHistory: true, appLanguage: 'bn', myLanguage: 'en',
     });
     expect(readSettings('{"engine":"huge","rate":"x","keepHistory":1,"myLanguage":"hi"}')).toEqual(DEFAULT_SETTINGS);
     expect(readSettings('not json')).toEqual(DEFAULT_SETTINGS);

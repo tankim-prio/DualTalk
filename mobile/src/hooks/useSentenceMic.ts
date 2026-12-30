@@ -86,6 +86,12 @@ export function useSentenceMic(options: {
     listenAfter.current = Date.now() + ECHO_GUARD_MS;
   }, [detector]);
 
+  /** Hands over an unfinished sentence now, so it is not lost when the phone starts speaking. */
+  const finishSentence = () => {
+    const said = detector.flush();
+    if (said) onSentence(said);
+  };
+
   /** Returns false when it was closed while still opening. */
   const open = async (): Promise<boolean> => {
     const id = ++session.current;
@@ -147,5 +153,5 @@ export function useSentenceMic(options: {
     [close],
   );
 
-  return { open, close, restart, transcribe, level, isHearing: () => detector.hearing };
+  return { open, close, restart, finishSentence, transcribe, level, isHearing: () => detector.hearing };
 }

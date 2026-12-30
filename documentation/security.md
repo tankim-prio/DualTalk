@@ -4,6 +4,11 @@
 - Room tokens are HMAC-SHA256 signed, short-lived (2 h, as long as the room) and bound to one room and peer.
 - WebSocket rejects invalid tokens (4401) and non-members (4403).
 - Rooms hold at most two peers and expire (2 h default); total rooms are capped.
+- One address (a whole IPv6 /64 block) can hold 20 rooms at most, and a room nobody joins ends after 30 minutes, so one
+  person cannot easily fill the server. Many addresses together still could.
+- One connection per phone: a newer one replaces the older, so the message limit cannot be multiplied.
+- Malformed tokens, deeply nested JSON and broken characters are refused without a server error.
+- The interface description (`/docs`) exists only in development.
 - Creating and joining rooms is limited per address; a code stops working when the call ends.
 - TURN passwords, when a relay is configured, are time-limited.
 - History is off by default, text only, deletable; Android backup is off.

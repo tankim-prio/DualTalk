@@ -28,6 +28,16 @@ const en = {
   home: 'Home',
   history: 'History',
   settings: 'Settings',
+  appLanguage: 'App language',
+  leaveTalk: 'End the conversation?',
+  leaveTalkBody: 'Listening will stop.',
+  leaveCall: 'End the call?',
+  leaveCallBody: 'The other person will be disconnected too.',
+  stay: 'No, keep talking',
+  crashTitle: 'Something went wrong',
+  crashBody: 'Press the button to try again.',
+  tryAgain: 'Try again',
+  errTranslate: 'This could not be translated. Please say it again.',
   prepareButtonSmall: 'Download (about 145 MB)',
   noServer: 'Calls are not switched on yet.',
   iSpeak: 'I speak',
@@ -172,7 +182,7 @@ const bn: Strings = {
   tapToTalk: 'চাপ দিন, কথা বলুন',
   tellOther: 'শুরুর আগে অন্যজনকে জানান। কোনো কণ্ঠ জমা থাকে না।',
   replay: 'আবার শুনুন',
-  pause: 'থামুন',
+  pause: 'একটু থামান',
   continueTalk: 'আবার শুরু',
   endTalk: 'শেষ',
   openVoiceTest: 'ভয়েস টেস্ট (পরীক্ষার জন্য)',
@@ -180,6 +190,16 @@ const bn: Strings = {
   home: 'হোম',
   history: 'আগের কথা',
   settings: 'সেটিংস',
+  appLanguage: 'অ্যাপের ভাষা',
+  leaveTalk: 'কথা শেষ করবেন?',
+  leaveTalkBody: 'শোনা বন্ধ হয়ে যাবে।',
+  leaveCall: 'কল শেষ করবেন?',
+  leaveCallBody: 'ওনার লাইনও কেটে যাবে।',
+  stay: 'না, কথা চলুক',
+  crashTitle: 'একটা সমস্যা হয়েছে',
+  crashBody: 'বোতামে চাপ দিয়ে আবার চেষ্টা করুন।',
+  tryAgain: 'আবার চেষ্টা করুন',
+  errTranslate: 'অনুবাদ করা গেল না। আবার বলুন।',
   prepareButtonSmall: 'নামিয়ে নিন (প্রায় ১৪৫ MB)',
   noServer: 'কল এখনো চালু হয়নি।',
   iSpeak: 'আমি বলি',
@@ -303,20 +323,19 @@ const bn: Strings = {
   sampleEnglish: 'How are you? Where is the nearest hospital?',
 };
 
-/** Bangla phones get Bangla; every other language gets English. */
+/** Bangla for Bangla, English for every other language. */
 export function stringsFor(locale: string): Strings {
   return /^bn\b/i.test(locale) ? bn : en;
 }
 
-const deviceLocale = () => Intl.DateTimeFormat().resolvedOptions().locale;
-
-export function deviceStrings(): Strings {
-  return stringsFor(deviceLocale());
-}
-
-/** First guess for the language this phone's user speaks. */
-export function deviceLanguage(): LanguageCode {
-  return stringsFor(deviceLocale()) === bn ? 'bn' : 'en';
+/**
+ * First guess for this phone's user, until they choose. Many phones in Bangladesh are set to English,
+ * so the time zone counts as well.
+ */
+export function guessLanguage(
+  { locale, timeZone }: { locale: string; timeZone?: string } = Intl.DateTimeFormat().resolvedOptions(),
+): LanguageCode {
+  return /^bn\b/i.test(locale) || timeZone === 'Asia/Dhaka' ? 'bn' : 'en';
 }
 
 const ERROR_KEYS: Record<string, keyof Strings> = {
@@ -325,6 +344,7 @@ const ERROR_KEYS: Record<string, keyof Strings> = {
   'not-allowed': 'errMic',
   'audio-capture': 'errMic',
   network: 'errNetwork',
+  'translate-failed': 'errTranslate',
   'no-voice': 'errVoice',
   'voice-stuck': 'errVoice',
   'no-space': 'errSpace',

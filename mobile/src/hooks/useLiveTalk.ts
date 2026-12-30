@@ -6,12 +6,12 @@ import { getSettings } from '@/services/settings';
 import { mlkitTranslator } from '@/services/translation/mlkitTranslator';
 import { SystemTts } from '@/services/tts/systemTts';
 import { isMicOpen, nextTurnState, type TurnEvent, type TurnState } from '@/services/turn/turnStateMachine';
+import { codeOf } from '@/services/errors';
+import { otherLanguage as other } from '@/services/languages';
 import type { LanguageCode } from '@/types/pipeline';
 
 import { useSentenceMic } from './useSentenceMic';
 
-const other = (l: LanguageCode): LanguageCode => (l === 'bn' ? 'en' : 'bn');
-const codeOf = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
 export interface Sentence {
   id: number;

@@ -39,8 +39,33 @@ export function removeModel(size: WhisperModelName): void {
   if (file.exists) file.delete();
 }
 
+interface Download {
+  listeners: Set<(fraction: number) => void>;
+  result: Promise<string>;
+}
+const running = new Map<WhisperModelName, Download>();
+
+export function isInstalling(size: WhisperSize): boolean {
+  return running.has(size) || running.has('bangla');
+}
+
+/** A second request for the same file joins the running download instead of starting over. */
+function installModel(name: WhisperModelName, onProgress: (fraction: number) => void): Promise<string> {
+  let job = running.get(name);
+  if (!job) {
+    const listeners: Download['listeners'] = new Set();
+    const result = download(name, (fraction) => listeners.forEach((tell) => tell(fraction))).finally(() =>
+      running.delete(name),
+    );
+    job = { listeners, result };
+    running.set(name, job);
+  }
+  job.listeners.add(onProgress);
+  return job.result;
+}
+
 /** Downloads to a temporary name, verifies the checksum, then moves the file into place. */
-async function installModel(
+async function download(
   size: WhisperModelName,
   onProgress: (fraction: number) => void,
 ): Promise<string> {

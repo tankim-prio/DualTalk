@@ -10,9 +10,11 @@ import { RoundButton } from '@/components/RoundButton';
 import { FACES, StatusRow, TalkBox } from '@/components/TalkBox';
 import { BLUE, RED, usePalette } from '@/components/theme';
 import { WideButton } from '@/components/WideButton';
+import { useConfirmLeave } from '@/hooks/useConfirmLeave';
 import { useCall } from '@/hooks/useCall';
 import { usePreparation } from '@/hooks/usePreparation';
-import { deviceStrings, errorText } from '@/localization/strings';
+import { errorText } from '@/localization/strings';
+import { useStrings } from '@/localization/useStrings';
 import { updateSettings, useSettings } from '@/services/settings';
 import { cleanCode, CODE_LENGTH, SERVER_URL } from '@/services/transport/rooms';
 
@@ -47,12 +49,14 @@ function CodeTiles({ code }: { code: string }) {
 
 /** Two phones, far apart. Each person speaks and hears their own language. */
 export default function Call() {
-  const t = deviceStrings();
+  const t = useStrings();
   const palette = usePalette();
   const { myLanguage } = useSettings();
   const preparation = usePreparation();
   const call = useCall();
   const { phase, current } = call;
+  const inCall = phase === 'talking' || phase === 'reconnecting';
+  useConfirmLeave({ active: inCall, title: t.leaveCall, body: t.leaveCallBody, onLeave: call.hangUp });
   const [entering, setEntering] = useState(false);
   const [typedCode, setTypedCode] = useState('');
   const [typing, setTyping] = useState(false);
@@ -255,7 +259,6 @@ export default function Call() {
     </>
   );
 
-  const inCall = phase === 'talking' || phase === 'reconnecting';
   return (
     <SafeAreaView style={[styles.root, { backgroundColor: page }]}>
       <KeyboardAvoidingView behavior="padding" style={styles.root}>

@@ -9,9 +9,10 @@ import { openVoiceSettings } from '@/components/Preparation';
 import { Icon, type IconName } from '@/components/RoundButton';
 import { TEAL, usePalette } from '@/components/theme';
 import { WideButton } from '@/components/WideButton';
-import { deviceStrings } from '@/localization/strings';
+import { useStrings } from '@/localization/useStrings';
 import { installedModel, removeModel } from '@/services/models/modelInstaller';
 import { updateSettings, useSettings } from '@/services/settings';
+import { APP_LANGUAGES } from '@/localization/appLanguages';
 
 const SIZES = ['tiny', 'base', 'bangla'] as const;
 
@@ -58,7 +59,7 @@ function Choices<T extends string | number>(props: {
 }
 
 export default function Settings() {
-  const t = deviceStrings();
+  const t = useStrings();
   const palette = usePalette();
   const settings = useSettings();
   const [hasFiles, setHasFiles] = useState(() => SIZES.some((size) => installedModel(size) !== null));
@@ -83,6 +84,9 @@ export default function Settings() {
         {t.settings}
       </Text>
       <ScrollView contentContainerStyle={styles.content}>
+        <Section icon="language" title={t.appLanguage}>
+          <Choices value={settings.appLanguage} onChange={(appLanguage) => updateSettings({ appLanguage })} options={APP_LANGUAGES} />
+        </Section>
         <Section icon="volume_up" title={t.voiceSpeed}>
           <Choices
             value={settings.rate}

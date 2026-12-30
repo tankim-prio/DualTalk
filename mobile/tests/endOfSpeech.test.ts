@@ -64,4 +64,13 @@ describe('end of speech', () => {
     expect(found.length).toBeLessThanOrEqual(1);
     expect(found[0] ?? 0).toBeLessThan(5000);
   });
+
+  it('hands over an unfinished sentence, but not a short sound', () => {
+    const detector = new EndOfSpeech();
+    feed(detector, sound(600, 0.001), sound(1000, 0.2));
+    expect((detector.flush()?.length ?? 0) / RATE).toBeCloseTo(1.3, 1);
+    expect(detector.flush()).toBeNull();
+    feed(detector, sound(100, 0.2));
+    expect(detector.flush()).toBeNull();
+  });
 });

@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { StyleSheet, View } from 'react-native';
 
-import { deviceStrings } from '@/localization/strings';
+import { useStrings } from '@/localization/useStrings';
 
 import { Icon } from './RoundButton';
 import { usePalette } from './theme';
@@ -12,12 +12,13 @@ export const FLAGS = {
 };
 
 export function LanguagePair() {
+  const t = useStrings();
   const palette = usePalette();
   return (
     <View
       style={[styles.pair, { backgroundColor: palette.card }]}
       accessible
-      accessibilityLabel={deviceStrings().languagePair}>
+      accessibilityLabel={t.languagePair}>
       <Image source={FLAGS.bn} style={styles.flag} />
       <Icon name="sync_alt" size={22} color={palette.text} />
       <Image source={FLAGS.en} style={styles.flag} />
