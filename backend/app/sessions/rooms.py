@@ -12,6 +12,8 @@ from dataclasses import dataclass, field
 ROOM_ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZ"
 ROOM_CODE_LENGTH = 6
 MAX_PEERS = 2
+# A phone that joined but never connected gives up its place after this time.
+JOIN_GRACE_SECONDS = 10
 
 
 class RoomError(Exception):
@@ -25,17 +27,38 @@ class Room:
     code: str
     created_at: float
     expires_at: float
-    peers: list[str] = field(default_factory=list)
+    address: str = ""
+    # Peer id -> when it got its place; None once it has connected.
+    peers: dict[str, float | None] = field(default_factory=dict)
+    empty_expires_at: float = float("inf")
 
     def is_expired(self, now: float) -> bool:
-        return now >= self.expires_at
+        return now >= self.expires_at or (len(self.peers) < MAX_PEERS and now >= self.empty_expires_at)
+
+    def drop_missing(self, now: float) -> None:
+        """Frees the place of a phone whose join answer was lost on the way."""
+        for peer, joined in list(self.peers.items()):
+            if joined is not None and now - joined >= JOIN_GRACE_SECONDS and peer != self.host:
+                del self.peers[peer]
+
+    @property
+    def host(self) -> str:
+        return next(iter(self.peers))
 
 
 class RoomManager:
-    def __init__(self, room_ttl_seconds: int, max_rooms: int):
+    def __init__(
+        self,
+        room_ttl_seconds: int,
+        max_rooms: int,
+        max_rooms_per_address: int = 20,
+        empty_room_ttl_seconds: int = 30 * 60,
+    ):
         self._rooms: dict[str, Room] = {}
         self._ttl = room_ttl_seconds
         self._max_rooms = max_rooms
+        self._max_per_address = max_rooms_per_address
+        self._empty_ttl = empty_room_ttl_seconds
 
     def _now(self) -> float:
         return time.time()
@@ -45,24 +68,29 @@ class RoomManager:
         for code in [c for c, r in self._rooms.items() if r.is_expired(now)]:
             del self._rooms[code]
 
-    def create(self) -> tuple[Room, str]:
+    def create(self, address: str = "") -> tuple[Room, str]:
         self.purge_expired()
         if len(self._rooms) >= self._max_rooms:
             raise RoomError("capacity", "server is at room capacity, try again later")
+        if address and sum(r.address == address for r in self._rooms.values()) >= self._max_per_address:
+            raise RoomError("too_many", "too many open rooms from this network")
         code = self._new_code()
         now = self._now()
-        room = Room(code=code, created_at=now, expires_at=now + self._ttl)
+        room = Room(code=code, created_at=now, expires_at=now + self._ttl, address=address)
+        room.empty_expires_at = now + self._empty_ttl
         peer_id = secrets.token_urlsafe(8)
-        room.peers.append(peer_id)
+        room.peers[peer_id] = now
         self._rooms[code] = room
         return room, peer_id
 
     def join(self, code: str) -> tuple[Room, str]:
         room = self.get(code)
+        now = self._now()
+        room.drop_missing(now)
         if len(room.peers) >= MAX_PEERS:
             raise RoomError("full", "room already has two people")
         peer_id = secrets.token_urlsafe(8)
-        room.peers.append(peer_id)
+        room.peers[peer_id] = now
         return room, peer_id
 
     def get(self, code: str) -> Room:
@@ -76,6 +104,9 @@ class RoomManager:
             return peer_id in self.get(code).peers
         except RoomError:
             return False
+
+    def mark_connected(self, code: str, peer_id: str) -> None:
+        self.get(code).peers[peer_id] = None
 
     def close(self, code: str) -> None:
         self._rooms.pop(normalize_code(code), None)

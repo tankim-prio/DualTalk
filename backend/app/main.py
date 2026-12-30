@@ -12,9 +12,9 @@ from app.config import Settings, get_settings
 from app.security.ice import IceServer, ice_servers
 from app.security.tokens import InvalidToken, issue_token, verify_token
 from app.sessions.rooms import RoomError, RoomManager, normalize_code
-from app.signaling.hub import AddressLimiter, SignalError, SignalingHub, TokenBucket, parse_signal
+from app.signaling.hub import AddressLimiter, SignalError, SignalingHub, TokenBucket, address_key, parse_signal
 
-ERROR_STATUS = {"not_found": 404, "full": 409, "capacity": 503}
+ERROR_STATUS = {"not_found": 404, "full": 409, "too_many": 429, "capacity": 503}
 
 
 class RoomTicket(BaseModel):
@@ -27,14 +27,24 @@ class RoomTicket(BaseModel):
 
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or get_settings()
-    app = FastAPI(title="DualTalk signaling", version="0.1.0")
-    rooms = RoomManager(settings.room_ttl_seconds, settings.max_rooms)
+    # The interface description is for development only.
+    docs = {} if settings.environment == "development" else {"docs_url": None, "redoc_url": None, "openapi_url": None}
+    app = FastAPI(title="DualTalk signaling", version="0.1.0", **docs)
+    rooms = RoomManager(
+        settings.room_ttl_seconds,
+        settings.max_rooms,
+        settings.max_rooms_per_address,
+        settings.empty_room_ttl_seconds,
+    )
     hub = SignalingHub()
     limiter = AddressLimiter(settings.join_rate_per_second, settings.join_burst)
 
-    def limit(request: Request) -> None:
+    def caller(request: Request) -> str:
         address = request.headers.get(settings.client_ip_header) if settings.client_ip_header else None
-        if not limiter.allow(address or (request.client.host if request.client else "unknown")):
+        return address_key(address or (request.client.host if request.client else "unknown"))
+
+    def limit(request: Request) -> None:
+        if not limiter.allow(caller(request)):
             raise HTTPException(status_code=429, detail="too many attempts, wait a little")
 
     if settings.cors_origins:
@@ -63,16 +73,27 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     def health() -> dict:
         return {"status": "ok"}
 
-    @app.post("/rooms", status_code=status.HTTP_201_CREATED, response_model=RoomTicket, response_model_exclude_none=True, dependencies=[Depends(limit)])
-    def create_room() -> RoomTicket:
+    @app.post(
+        "/rooms",
+        status_code=status.HTTP_201_CREATED,
+        response_model=RoomTicket,
+        response_model_exclude_none=True,
+        dependencies=[Depends(limit)],
+    )
+    async def create_room(request: Request) -> RoomTicket:
         try:
-            room, peer_id = rooms.create()
+            room, peer_id = rooms.create(caller(request))
         except RoomError as err:
             raise http_error(err) from err
         return ticket(room.code, peer_id, room.expires_at)
 
-    @app.post("/rooms/{code}/join", response_model=RoomTicket, response_model_exclude_none=True, dependencies=[Depends(limit)])
-    def join_room(code: str) -> RoomTicket:
+    @app.post(
+        "/rooms/{code}/join",
+        response_model=RoomTicket,
+        response_model_exclude_none=True,
+        dependencies=[Depends(limit)],
+    )
+    async def join_room(code: str) -> RoomTicket:
         try:
             room, peer_id = rooms.join(code)
         except RoomError as err:
@@ -91,8 +112,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             await ws.close(code=4403, reason="not a member of this room")
             return
 
+        rooms.mark_connected(code, claims.peer_id)
         await ws.accept()
-        hub.add(code, claims.peer_id, ws)
+        older = hub.add(code, claims.peer_id, ws)
+        if older is not None:
+            # One connection per phone, so the message limit cannot be avoided.
+            try:
+                await older.close(code=4409, reason="replaced by a newer connection")
+            except RuntimeError:
+                pass  # Already closed.
         await hub.relay(code, claims.peer_id, {"type": "peer-joined"})
         bucket = TokenBucket(rate=settings.signal_rate_per_second, burst=settings.signal_burst)
         try:

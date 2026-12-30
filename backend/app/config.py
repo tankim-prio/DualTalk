@@ -14,7 +14,11 @@ class Settings(BaseSettings):
     # As long as the room, so a phone can reconnect during a long call.
     token_ttl_seconds: int = 2 * 60 * 60
     room_ttl_seconds: int = 2 * 60 * 60
+    # A waiting room without a second phone ends sooner, so forgotten rooms do not pile up.
+    empty_room_ttl_seconds: int = 30 * 60
     max_rooms: int = 1000
+    # Many phones can share one address on mobile internet, so this is not very low.
+    max_rooms_per_address: int = 20
     max_signal_bytes: int = 64 * 1024
     signal_rate_per_second: float = 20.0
     signal_burst: int = 60

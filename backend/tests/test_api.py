@@ -10,6 +10,7 @@ from app.config import Settings
 from app.main import create_app
 from app.security.ice import ice_servers
 from app.security.tokens import InvalidToken, issue_token, verify_token
+from app.sessions.rooms import RoomError, RoomManager
 
 SECRET = "test-secret-0123456789"
 
@@ -103,7 +104,8 @@ def test_reconnecting_phone_stays_reachable(client: TestClient) -> None:
             assert ws_guest.receive_json()["type"] == "peer-joined"
             with client.websocket_connect(url + host["token"]) as new:
                 assert ws_guest.receive_json()["type"] == "peer-joined"
-                old.close()
+                with pytest.raises(WebSocketDisconnect):
+                    old.receive_json()  # One connection per phone.
                 ws_guest.send_json({"type": "ping"})
                 assert ws_guest.receive_json() == {"type": "pong"}
                 ws_guest.send_json({"type": "offer", "sdp": "v=0"})
@@ -131,3 +133,64 @@ def test_ticket_has_no_empty_login(client: TestClient) -> None:
     # Android's WebRTC closes the app when it gets an empty user name.
     [stun] = client.post("/rooms").json()["ice_servers"]
     assert set(stun) == {"urls"}
+
+
+def test_one_network_cannot_fill_the_server() -> None:
+    client = TestClient(create_app(Settings(token_secret=SECRET, max_rooms_per_address=2, client_ip_header="x-ip")))
+    same_block = [{"x-ip": f"2001:db8::{i}"} for i in range(1, 4)]
+    assert [client.post("/rooms", headers=h).status_code for h in same_block] == [201, 201, 429]
+    assert client.post("/rooms", headers={"x-ip": "2001:db8:0:1::1"}).status_code == 201
+
+
+def test_forgotten_room_ends_but_a_call_goes_on(monkeypatch: pytest.MonkeyPatch) -> None:
+    now = [1000.0]
+    monkeypatch.setattr(RoomManager, "_now", lambda self: now[0])
+    rooms = RoomManager(room_ttl_seconds=7200, max_rooms=10, empty_room_ttl_seconds=60)
+    alone, _ = rooms.create()
+    used, _ = rooms.create()
+    _, guest = rooms.join(used.code)
+    rooms.mark_connected(used.code, guest)
+    now[0] += 61
+    assert rooms.get(used.code) is used
+    with pytest.raises(RoomError):
+        rooms.get(alone.code)
+
+
+def test_lost_join_answer_does_not_block_the_code(monkeypatch: pytest.MonkeyPatch) -> None:
+    now = [1000.0]
+    monkeypatch.setattr(RoomManager, "_now", lambda self: now[0])
+    rooms = RoomManager(room_ttl_seconds=7200, max_rooms=10)
+    room, host = rooms.create()
+    _, lost = rooms.join(room.code)
+    with pytest.raises(RoomError):
+        rooms.join(room.code)
+    now[0] += 11
+    _, second = rooms.join(room.code)
+    assert list(room.peers) == [host, second] and lost not in room.peers
+    rooms.mark_connected(room.code, second)
+    now[0] += 11
+    with pytest.raises(RoomError):
+        rooms.join(room.code)
+
+
+@pytest.mark.parametrize("token", ["abc.%E0%A6%86", "%E0%A6%86.abc", "."])
+def test_strange_tokens_are_refused_cleanly(client: TestClient, token: str) -> None:
+    with pytest.raises(WebSocketDisconnect) as refused:
+        with client.websocket_connect(f"/ws/rooms/ZZZZZZ?token={token}"):
+            pass
+    assert refused.value.code == 4401
+
+
+@pytest.mark.parametrize("raw", ["[" * 60_000, '{"type":"ice","candidate":"\\ud800"}'])
+def test_harmful_messages_do_not_end_the_connection(client: TestClient, raw: str) -> None:
+    host = client.post("/rooms").json()
+    with client.websocket_connect(f"/ws/rooms/{host['room_code']}?token={host['token']}") as ws:
+        ws.send_text(raw)
+        assert ws.receive_json()["type"] == "error"
+        ws.send_json({"type": "ping"})
+        assert ws.receive_json() == {"type": "pong"}
+
+
+def test_interface_description_is_hidden_in_production() -> None:
+    client = TestClient(create_app(Settings(token_secret=SECRET, environment="production")))
+    assert [client.get(p).status_code for p in ("/docs", "/redoc", "/openapi.json")] == [404, 404, 404]

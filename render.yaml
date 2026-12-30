@@ -7,7 +7,7 @@ services:
     region: singapore
     rootDir: backend
     buildCommand: pip install -r requirements.txt
-    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT --no-access-log
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT --no-access-log --ws-max-size 65536
     healthCheckPath: /health
     autoDeployTrigger: checksPass
     envVars:

@@ -1,6 +1,7 @@
 """WebSocket signaling relay: forwards SDP offers/answers and ICE candidates
 between the two peers of a room. Carries no audio or transcript text."""
 
+import ipaddress
 import json
 import time
 from dataclasses import dataclass
@@ -19,11 +20,23 @@ def parse_signal(raw: str, max_bytes: int) -> dict:
         raise SignalError("message too large")
     try:
         message = json.loads(raw)
-    except json.JSONDecodeError as exc:
+        json.dumps(message, ensure_ascii=False).encode()  # Broken characters could not be passed on.
+    except (ValueError, RecursionError) as exc:
         raise SignalError("invalid JSON") from exc
     if not isinstance(message, dict) or message.get("type") not in ALLOWED_TYPES:
         raise SignalError("unknown message type")
     return message
+
+
+def address_key(address: str) -> str:
+    """One home or phone owns a whole IPv6 /64 block, so the block counts as one address."""
+    try:
+        ip = ipaddress.ip_address(address.strip())
+    except ValueError:
+        return address
+    if ip.version == 6 and ip.ipv4_mapped:
+        return str(ip.ipv4_mapped)
+    return str(ipaddress.ip_network((ip, 64), strict=False)) if ip.version == 6 else str(ip)
 
 
 @dataclass
@@ -71,8 +84,12 @@ class SignalingHub:
         # room code -> peer id -> socket
         self._sockets: dict[str, dict[str, WebSocket]] = {}
 
-    def add(self, room: str, peer: str, ws: WebSocket) -> None:
-        self._sockets.setdefault(room, {})[peer] = ws
+    def add(self, room: str, peer: str, ws: WebSocket) -> WebSocket | None:
+        """Returns the older socket of the same phone, which must be closed."""
+        peers = self._sockets.setdefault(room, {})
+        older = peers.get(peer)
+        peers[peer] = ws
+        return older
 
     def remove(self, room: str, peer: str, ws: WebSocket) -> bool:
         """Removes this socket; a newer one of the same peer stays."""

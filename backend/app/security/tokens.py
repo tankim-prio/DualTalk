@@ -41,7 +41,7 @@ def verify_token(secret: str, token: str, now: float | None = None) -> RoomClaim
         raise InvalidToken("malformed token") from exc
 
     expected = _b64(hmac.new(secret.encode(), payload.encode(), hashlib.sha256).digest())
-    if not hmac.compare_digest(expected, signature):
+    if not hmac.compare_digest(expected.encode(), signature.encode()):
         raise InvalidToken("bad signature")
 
     try:
