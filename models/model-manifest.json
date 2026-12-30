@@ -48,6 +48,21 @@
       "status": "candidate"
     },
     {
+      "id": "whisper-base-bn-q8_0",
+      "kind": "asr",
+      "version": "ggml",
+      "tier": "balanced",
+      "file": "ggml-base-bn-q8_0.bin",
+      "url": "https://github.com/tankim-prio/DualTalk/releases/download/speech-models-v1/ggml-base-bn-q8_0.bin",
+      "size_bytes": 81768585,
+      "sha256": "52a456a37e99ea7aa7b44ec81bff024c8a468afb03978172cd3c500edc324129",
+      "license": "MIT",
+      "source": "https://huggingface.co/nowrin76/whisper-base-bn",
+      "languages": ["bn"],
+      "redistributable": true,
+      "status": "candidate"
+    },
+    {
       "id": "silero-vad",
       "kind": "vad",
       "version": "v5",

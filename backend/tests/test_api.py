@@ -125,3 +125,9 @@ def test_turn_password_is_time_limited() -> None:
     expected = hmac.new(b"north", b"1060:peer", hashlib.sha1).digest()
     assert base64.b64decode(server.credential) == expected
     assert ice_servers(Settings(token_secret=SECRET), "peer")[0].username is None
+
+
+def test_ticket_has_no_empty_login(client: TestClient) -> None:
+    # Android's WebRTC closes the app when it gets an empty user name.
+    [stun] = client.post("/rooms").json()["ice_servers"]
+    assert set(stun) == {"urls"}

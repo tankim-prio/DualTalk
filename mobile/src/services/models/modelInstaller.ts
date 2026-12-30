@@ -1,27 +1,47 @@
 import { Directory, File, Paths } from 'expo-file-system';
 
 import nativeTools from '../../../modules/dualtalk-native';
-import { WHISPER_MODELS, type WhisperSize } from './whisperModels';
+import { WHISPER_MODELS, type WhisperModelName, type WhisperSize } from './whisperModels';
 
-function modelFile(size: WhisperSize): File {
+function modelFile(size: WhisperModelName): File {
   return new File(Paths.document, 'models', WHISPER_MODELS[size].file);
 }
 
 /** Address of an installed model, or null. Only verified files ever get this name. */
-export function installedModel(size: WhisperSize): string | null {
+export function installedModel(size: WhisperModelName): string | null {
   const file = modelFile(size);
   return file.exists && file.size === WHISPER_MODELS[size].size_bytes ? file.uri : null;
 }
 
+/** Both files a conversation needs, or null while one is missing. */
+export function installedSpeech(size: WhisperSize): { main: string; bangla: string } | null {
+  const main = installedModel(size);
+  const bangla = installedModel('bangla');
+  return main && bangla ? { main, bangla } : null;
+}
+
+/** Downloads what is missing, with one progress for all files together. */
+export async function installSpeech(size: WhisperSize, onProgress: (fraction: number) => void): Promise<void> {
+  const missing = ([size, 'bangla'] as const).filter((name) => !installedModel(name));
+  const total = missing.reduce((sum, name) => sum + WHISPER_MODELS[name].size_bytes, 0);
+  let done = 0;
+  for (const name of missing) {
+    const bytes = WHISPER_MODELS[name].size_bytes;
+    const before = done;
+    await installModel(name, (fraction) => onProgress((before + fraction * bytes) / total));
+    done += bytes;
+  }
+}
+
 /** Frees the space; the model can be downloaded again. */
-export function removeModel(size: WhisperSize): void {
+export function removeModel(size: WhisperModelName): void {
   const file = modelFile(size);
   if (file.exists) file.delete();
 }
 
 /** Downloads to a temporary name, verifies the checksum, then moves the file into place. */
-export async function installModel(
-  size: WhisperSize,
+async function installModel(
+  size: WhisperModelName,
   onProgress: (fraction: number) => void,
 ): Promise<string> {
   const model = WHISPER_MODELS[size];

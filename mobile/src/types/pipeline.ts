@@ -41,7 +41,7 @@ export interface TranscriptSegment {
 
 export interface ASREngine {
   readonly id: string;
-  load(modelPath: string): Promise<void>;
+  load(files: { main: string; bangla: string }): Promise<void>;
   transcribe(
     audio: Int16Array,
     options: { languageHint?: LanguageCode; allowed: LanguageCode[] },

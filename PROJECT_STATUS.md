@@ -18,7 +18,7 @@ Status words: Completed, Tested, Partially implemented, Planned, Blocked, Deferr
 | Voice test screen: microphone → text → translation → voice, with timings | Partially implemented: unit tests pass and the APK builds; not yet run on a phone |
 | Together screen: hands-free, detects Bangla or English, finds the end of speech | Partially implemented: logic unit-tested, layout checked in a browser at 360×760 and 320×568; not yet run on a phone |
 | Calls between two phones with a room code | Partially implemented: connection logic unit-tested; two browser tabs connected through the local server, exchanged typed sentences and reconnected; speech, two phones and mobile data not tested |
-| Bangla and English speech recognition (Whisper tiny / base, phone recognizer) | Planned: measure with the voice test |
+| Bangla and English speech recognition (Whisper tiny / base, phone recognizer) | Bangla model added: 53% word errors on a PC (was 112%); English 8%. On the phone: not measured |
 | Bangla ↔ English translation on the phone | Planned |
 | Offline Bangla and English system voices | Planned |
 | End-to-end delay on the Mi A3 | Planned |

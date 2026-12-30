@@ -77,3 +77,25 @@ replaceable in case the phone results are poor.
 - **Bangla accuracy is the largest open risk.** Even Whisper large-v3 without extra training has a 30% character error
   rate on Bangla FLEURS (BuzzASR/bengali model card); the app uses the far smaller base model. If the phone test
   confirms this, compare the phone's own recognizer and Bangla fine-tuned Whisper models.
+
+## 2026-12-30: A separate Bangla speech model
+The original Whisper base model writes Bangla in Latin letters, so its text cannot be translated. Measured on a PC with
+20 Bangla recordings from FLEURS (long, read news sentences) and greedy decoding without retries:
+
+| Model | Word errors | Character errors | Time per 14 s clip (i3-8100) |
+|---|---|---|---|
+| Original base (used before; 19 clips) | 112% | 98% | 3.0 s |
+| Rakib/whisper-tiny-bn (16 clips) | 69% | 37% | 1.7 s |
+| arun100/whisper-base-bn-6, 8-bit | 64% | 34% | 2.3 s |
+| shhossain/whisper-base-bn, 8-bit | 62% | 32% | 2.3 s |
+| **nowrin76/whisper-base-bn, 8-bit** | **53%** | **30%** | **2.3 s** |
+| anuragshas/whisper-small-bn, 8-bit | 53% | 28% | 6.7 s |
+
+- **Chosen:** nowrin76/whisper-base-bn (MIT) for Bangla. The original model stays for English (8% word errors on 8
+  clips) and for telling the languages apart (27 of 27 right).
+- Without a known language, Bangla needs both models one after the other. In calls the language is known, so one is enough.
+- A shorter audio window (`audioCtx`) was faster but raised the errors from 62% to 76%, so it is not used.
+- 53% is a clear improvement, **not yet good enough** for reliable conversations. Next: compare with the phone's own
+  recognizer on the phone, and look for or train a better small Bangla model.
+- WebRTC on Android closes the app when a connection helper has an empty user name. The server now leaves such fields
+  out, and the app removes them as well.

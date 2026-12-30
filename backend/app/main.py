@@ -63,7 +63,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     def health() -> dict:
         return {"status": "ok"}
 
-    @app.post("/rooms", status_code=status.HTTP_201_CREATED, response_model=RoomTicket, dependencies=[Depends(limit)])
+    @app.post("/rooms", status_code=status.HTTP_201_CREATED, response_model=RoomTicket, response_model_exclude_none=True, dependencies=[Depends(limit)])
     def create_room() -> RoomTicket:
         try:
             room, peer_id = rooms.create()
@@ -71,7 +71,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             raise http_error(err) from err
         return ticket(room.code, peer_id, room.expires_at)
 
-    @app.post("/rooms/{code}/join", response_model=RoomTicket, dependencies=[Depends(limit)])
+    @app.post("/rooms/{code}/join", response_model=RoomTicket, response_model_exclude_none=True, dependencies=[Depends(limit)])
     def join_room(code: str) -> RoomTicket:
         try:
             room, peer_id = rooms.join(code)

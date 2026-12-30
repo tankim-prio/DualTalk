@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 
-import { installedModel, installModel } from '@/services/models/modelInstaller';
+import { installedSpeech, installSpeech } from '@/services/models/modelInstaller';
 import { useSettings } from '@/services/settings';
 import { downloadTranslation, mlkitTranslator } from '@/services/translation/mlkitTranslator';
 import { SystemTts } from '@/services/tts/systemTts';
@@ -22,7 +22,7 @@ export function usePreparation() {
   const refresh = useCallback(async () => {
     try {
       const translation = await mlkitTranslator.isPairAvailable('bn', 'en');
-      setReady(translation && installedModel(engine) !== null);
+      setReady(translation && installedSpeech(engine) !== null);
       setVoices({ bn: await tts.hasVoice('bn'), en: await tts.hasVoice('en') });
     } catch (e) {
       setReady(false);
@@ -46,9 +46,9 @@ export function usePreparation() {
     if (download !== null) return;
     setError(null);
     try {
-      if (!installedModel(engine)) {
+      if (!installedSpeech(engine)) {
         setDownload(0);
-        await installModel(engine, setDownload);
+        await installSpeech(engine, setDownload);
       }
       setDownload('busy');
       await downloadTranslation(['bn', 'en']);

@@ -6,7 +6,7 @@ import { listenWithPhone, phoneAsrAvailable, type PhoneListening } from '@/servi
 import { WhisperAsr } from '@/services/asr/whisperAsr';
 import { joinPcm, loudness, padTo, resample, toMono } from '@/services/audio/pcm';
 import type { EngineChoice, VoiceTestResult } from '@/services/feasibility/voiceTestReport';
-import { installedModel, installModel } from '@/services/models/modelInstaller';
+import { installedSpeech, installSpeech } from '@/services/models/modelInstaller';
 import { WHISPER_MODELS } from '@/services/models/whisperModels';
 import { downloadTranslation, mlkitTranslator } from '@/services/translation/mlkitTranslator';
 import { SystemTts } from '@/services/tts/systemTts';
@@ -31,7 +31,7 @@ export function useVoiceTest() {
   const [results, setResults] = useState<VoiceTestResult[]>([]);
   const [translationReady, setTranslationReady] = useState(false);
   const [voices, setVoices] = useState<Record<LanguageCode, boolean>>({ bn: false, en: false });
-  const [modelReady, setModelReady] = useState(() => installedModel('base') !== null);
+  const [modelReady, setModelReady] = useState(() => installedSpeech('base') !== null);
   /** 0..1 for the speech model; 'busy' for Google's language pack, which reports no progress. */
   const [download, setDownload] = useState<number | 'busy' | null>(null);
 
@@ -119,7 +119,7 @@ export function useVoiceTest() {
     if (stepRef.current !== 'idle' || download !== null) return;
     setError(null);
     setEngineState(next);
-    setModelReady(next === 'phone' ? phoneAsrAvailable() : installedModel(next) !== null);
+    setModelReady(next === 'phone' ? phoneAsrAvailable() : installedSpeech(next) !== null);
   };
 
   const getSpeechModel = async () => {
@@ -127,7 +127,7 @@ export function useVoiceTest() {
     setError(null);
     setDownload(0);
     try {
-      await installModel(engine, setDownload);
+      await installSpeech(engine, setDownload);
       setModelReady(true);
     } catch (e) {
       setError(codeOf(e));
@@ -249,12 +249,12 @@ export function useVoiceTest() {
       }
 
       if (whisper.current?.size !== engine) {
-        const uri = installedModel(engine);
-        if (!uri) throw new Error('model-missing');
+        const files = installedSpeech(engine);
+        if (!files) throw new Error('model-missing');
         await whisper.current?.asr.release();
         whisper.current = null;
         const asr = new WhisperAsr(WHISPER_MODELS[engine].id);
-        await asr.load(uri);
+        await asr.load(files);
         if (run.current !== id) {
           await asr.release();
           return;

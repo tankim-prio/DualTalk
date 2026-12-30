@@ -13,14 +13,21 @@ export function cleanTranscript(text: string): string {
 /** whisper.cpp, running fully on the phone. Expects 16 kHz mono 16-bit audio. */
 export class WhisperAsr implements ASREngine {
   private context: WhisperContext | null = null;
+  private bangla: WhisperContext | null = null;
   /** whisper.cpp refuses a second sentence while it works on one, for example after pausing and continuing. */
   private last: Promise<unknown> = Promise.resolve();
 
   constructor(readonly id: string) {}
 
-  async load(modelPath: string): Promise<void> {
+  async load(files: { main: string; bangla: string }): Promise<void> {
     await this.release();
-    this.context = await initWhisper({ filePath: modelPath, useGpu: false });
+    try {
+      this.context = await initWhisper({ filePath: files.main, useGpu: false });
+      this.bangla = await initWhisper({ filePath: files.bangla, useGpu: false });
+    } catch (e) {
+      await this.release();
+      throw e;
+    }
   }
 
   transcribe(
@@ -36,19 +43,22 @@ export class WhisperAsr implements ASREngine {
     audio: Int16Array,
     { languageHint, allowed }: { languageHint?: LanguageCode; allowed: LanguageCode[] },
   ): Promise<TranscriptSegment> {
-    if (!this.context) throw new Error('model-missing');
+    const { context, bangla } = this;
+    if (!context || !bangla) throw new Error('model-missing');
     // Copy: whisper.rn reads the whole underlying buffer.
     const buffer = new Int16Array(audio).buffer as ArrayBuffer;
-    const context = this.context;
-    const run = (language: string) => context.transcribeData(buffer, { language, maxThreads: 4 }).promise;
-    const first = await run(languageHint ?? 'auto');
-    let result = first.result;
-    let spoken = languageHint ?? allowed.find((l) => l === first.language);
-    if (!spoken) {
-      // Whisper often takes Bangla for a neighbouring language such as Hindi and writes that script.
-      spoken = allowed[0];
-      ({ result } = await run(spoken));
+    // Without temperatureInc 0, an unclear sentence is tried up to six times and takes far too long.
+    const run = (model: WhisperContext, language: string) =>
+      model.transcribeData(buffer, { language, maxThreads: 4, temperatureInc: 0 }).promise;
+    let spoken = languageHint;
+    let result = '';
+    if (spoken !== 'bn') {
+      const first = await run(context, spoken ?? 'auto');
+      result = first.result;
+      // Whisper sometimes takes Bangla for a neighbouring language such as Hindi.
+      spoken ??= allowed.find((l) => l === first.language) ?? allowed[0];
     }
+    if (spoken === 'bn') ({ result } = await run(bangla, 'bn'));
     return {
       text: cleanTranscript(result),
       language: spoken,
@@ -59,8 +69,9 @@ export class WhisperAsr implements ASREngine {
   }
 
   async release(): Promise<void> {
-    const context = this.context;
+    const { context, bangla } = this;
     this.context = null;
-    await context?.release();
+    this.bangla = null;
+    await Promise.all([context?.release(), bangla?.release()]);
   }
 }

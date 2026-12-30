@@ -1,0 +1,52 @@
+# Converts the Bangla speech model for the phone and offers it as a download in the releases.
+# The checksum must equal the one the app expects, so a different file is never published.
+name: Speech model
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, "feat/**"]
+    paths: ["ai-engine/model-conversion/**", ".github/workflows/speech-model.yml"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: speech-model
+  cancel-in-progress: false
+
+env:
+  TAG: speech-models-v1
+  FILE: ggml-base-bn-q8_0.bin
+  SHA256: 52a456a37e99ea7aa7b44ec81bff024c8a468afb03978172cd3c500edc324129
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install numpy==2.3.4 safetensors==0.8.0
+      - name: Download and check the sources
+        run: |
+          HF=https://huggingface.co
+          curl -fsSL --retry 5 -o bangla.safetensors $HF/nowrin76/whisper-base-bn/resolve/fdb1d86d6e261a5e90c2240d918677652909efaf/model.safetensors
+          curl -fsSL --retry 5 -o base.bin $HF/ggerganov/whisper.cpp/resolve/main/ggml-base-q5_1.bin
+          sha256sum -c <<'END'
+          b6d68c72ebe579734f47840b8ff95d6d95edc0a6a309dbd48fc028a14f9dfb72  bangla.safetensors
+          422f1ae452ade6f30a004d7e5c6a43195e4433bc370bf23fac9cc591f01a8898  base.bin
+          END
+      - name: Convert and check the result
+        run: |
+          python ai-engine/model-conversion/convert_bangla.py bangla.safetensors base.bin "$FILE"
+          echo "$SHA256  $FILE" | sha256sum -c
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" "$FILE" --prerelease --target "$GITHUB_SHA" \
+            --title "Bangla speech model" \
+            --notes "Speech model file used by the DualTalk app, not the app itself. Converted to 8-bit whisper.cpp format from https://huggingface.co/nowrin76/whisper-base-bn (MIT), based on OpenAI Whisper base (MIT)."

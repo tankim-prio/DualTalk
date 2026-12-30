@@ -9,9 +9,13 @@ import { pickVoice } from '@/services/tts/systemTts';
 
 const mockTranscribe = jest.fn();
 jest.mock('whisper.rn/index', () => ({
-  initWhisper: jest.fn(async () => ({ transcribeData: mockTranscribe, release: jest.fn() })),
+  initWhisper: jest.fn(async ({ filePath }) => ({
+    transcribeData: (...args: unknown[]) => mockTranscribe(...args, filePath),
+    release: jest.fn(),
+  })),
 }));
 
+const FILES = { main: 'main', bangla: 'bangla' };
 const pcm = (...values: number[]) => new Int16Array(values);
 
 describe('microphone audio', () => {
@@ -47,7 +51,7 @@ describe('Whisper', () => {
     });
     const asr = new WhisperAsr('test');
     await expect(asr.transcribe(pcm(1), { allowed: ['en'] })).rejects.toThrow('model-missing');
-    await asr.load('file:///m.bin');
+    await asr.load(FILES);
     const view = pcm(1, 2, 3, 4).subarray(1, 3);
     const segment = await asr.transcribe(view, { languageHint: 'en', allowed: ['bn', 'en'] });
     expect(segment).toMatchObject({ text: 'hello', language: 'en', isFinal: true });
@@ -56,19 +60,28 @@ describe('Whisper', () => {
     expect(options.language).toBe('en');
   });
 
-  it('detects the language, and retries as Bangla when it guesses a neighbour', async () => {
+  it('sends known Bangla straight to the Bangla model', async () => {
+    mockTranscribe.mockReset().mockReturnValue({ promise: Promise.resolve({ result: 'আমি', language: 'bn' }) });
+    const asr = new WhisperAsr('test');
+    await asr.load(FILES);
+    await asr.transcribe(pcm(1), { languageHint: 'bn', allowed: ['bn', 'en'] });
+    expect(mockTranscribe.mock.calls.map((c) => c[2])).toEqual(['bangla']);
+  });
+
+  it.each(['bn', 'hi'])('detects the language, and lets the Bangla model write it (guess: %s)', async (guess) => {
     const answer = (result: string, language: string) => ({
       promise: Promise.resolve({ result, language, segments: [], isAborted: false }),
     });
     const asr = new WhisperAsr('test');
-    await asr.load('file:///m.bin');
+    await asr.load(FILES);
     mockTranscribe.mockReset().mockReturnValueOnce(answer('hello', 'en'));
     expect(await asr.transcribe(pcm(1), { allowed: ['bn', 'en'] })).toMatchObject({ text: 'hello', language: 'en' });
     expect(mockTranscribe).toHaveBeenCalledTimes(1);
 
-    mockTranscribe.mockReset().mockReturnValueOnce(answer('आप कैसे', 'hi')).mockReturnValueOnce(answer('আপনি কেমন', 'bn'));
+    mockTranscribe.mockReset().mockReturnValueOnce(answer('apni kemon', guess)).mockReturnValueOnce(answer('আপনি কেমন', 'bn'));
     expect(await asr.transcribe(pcm(1), { allowed: ['bn', 'en'] })).toMatchObject({ text: 'আপনি কেমন', language: 'bn' });
     expect(mockTranscribe.mock.calls.map((c) => c[1].language)).toEqual(['auto', 'bn']);
+    expect(mockTranscribe.mock.calls.map((c) => c[2])).toEqual(['main', 'bangla']);
   });
 
   it('offers the same files as the model manifest', () => {

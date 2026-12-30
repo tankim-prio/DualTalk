@@ -13,7 +13,7 @@ import { deviceStrings } from '@/localization/strings';
 import { installedModel, removeModel } from '@/services/models/modelInstaller';
 import { updateSettings, useSettings } from '@/services/settings';
 
-const SIZES = ['tiny', 'base'] as const;
+const SIZES = ['tiny', 'base', 'bangla'] as const;
 
 function Section(props: { icon: NonNullable<IconName>; title: string; children: ReactNode }) {
   const palette = usePalette();

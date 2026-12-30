@@ -3,4 +3,5 @@
 jiwer==4.0.0
 sacrebleu==2.5.1
 numpy==2.3.4
+safetensors==0.8.0
 pytest==9.2.0

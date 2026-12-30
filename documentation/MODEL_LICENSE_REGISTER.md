@@ -6,6 +6,7 @@ The voice test downloads the models marked "In voice test"; none is approved for
 | Model | Purpose | Source | Licence | Commercial OK? | Status |
 |---|---|---|---|---|---|
 | Whisper tiny / base | Speech recognition | github.com/ggml-org/whisper.cpp | MIT (listed) | Verify | In voice test |
+| Whisper base, Bangla (converted to 8-bit) | Bangla speech recognition | huggingface.co/nowrin76/whisper-base-bn | MIT (listed) | Verify | In use for testing |
 | Whisper small | Speech recognition | github.com/ggml-org/whisper.cpp | MIT (listed) | Verify | Candidate |
 | Android speech recognizer | Speech recognition | Installed on the phone; may send audio to Google | Phone vendor's terms | Not redistributed | In voice test |
 | Silero VAD | Speech detection | github.com/snakers4/silero-vad | MIT (listed) | Verify | Candidate |

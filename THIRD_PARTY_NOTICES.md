@@ -23,4 +23,5 @@ A full audit including indirect dependencies is required before any public relea
 | Uvicorn, HTTPX | BSD-3-Clause | Server and server tests |
 | pytest | MIT | Development only |
 | jiwer, sacreBLEU | Apache-2.0 | Benchmarks, not shipped |
-| NumPy | BSD-3-Clause | Benchmarks, not shipped |
+| NumPy | BSD-3-Clause | Benchmarks and model conversion, not shipped |
+| safetensors | Apache-2.0 | Model conversion, not shipped |

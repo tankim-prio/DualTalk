@@ -30,7 +30,7 @@ describe('speech recognition', () => {
       release: async () => {},
     });
     const asr = new WhisperAsr('test');
-    await asr.load('model');
+    await asr.load({ main: 'main', bangla: 'bangla' });
     const options = { allowed: ['bn', 'en'] as ('bn' | 'en')[] };
     const audio = new Int16Array(16000);
     const results = await Promise.allSettled([1, 2, 3].map(() => asr.transcribe(audio, options)));

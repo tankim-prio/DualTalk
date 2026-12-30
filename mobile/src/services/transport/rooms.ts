@@ -5,8 +5,8 @@ export const SERVER_URL: string = String(Constants.expoConfig?.extra?.signalingU
 
 export interface IceServer {
   urls: string[];
-  username?: string;
-  credential?: string;
+  username?: string | null;
+  credential?: string | null;
 }
 
 /** Permission to enter one room, for a limited time. */

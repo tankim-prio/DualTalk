@@ -6,7 +6,7 @@ import { AppState } from 'react-native';
 import { WhisperAsr } from '@/services/asr/whisperAsr';
 import { EndOfSpeech } from '@/services/audio/endOfSpeech';
 import { padTo, resample, toMono } from '@/services/audio/pcm';
-import { installedModel } from '@/services/models/modelInstaller';
+import { installedSpeech } from '@/services/models/modelInstaller';
 import { WHISPER_MODELS, type WhisperSize } from '@/services/models/whisperModels';
 import { getSettings } from '@/services/settings';
 import type { LanguageCode, TranscriptSegment } from '@/types/pipeline';
@@ -95,12 +95,12 @@ export function useSentenceMic(options: {
 
     const size = getSettings().engine;
     if (whisper.current?.size !== size) {
-      const uri = installedModel(size);
-      if (!uri) throw new Error('model-missing');
+      const files = installedSpeech(size);
+      if (!files) throw new Error('model-missing');
       await whisper.current?.asr.release();
       whisper.current = null;
       const asr = new WhisperAsr(WHISPER_MODELS[size].id);
-      await asr.load(uri);
+      await asr.load(files);
       if (session.current !== id) {
         await asr.release();
         return false;
