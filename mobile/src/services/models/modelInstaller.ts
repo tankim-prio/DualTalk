@@ -45,8 +45,10 @@ interface Download {
 }
 const running = new Map<WhisperModelName, Download>();
 
+/** True only when joining would start nothing new: the next missing file is already on its way. */
 export function isInstalling(size: WhisperSize): boolean {
-  return running.has(size) || running.has('bangla');
+  const next = ([size, 'bangla'] as const).find((name) => !installedModel(name));
+  return next !== undefined && running.has(next);
 }
 
 /** A second request for the same file joins the running download instead of starting over. */

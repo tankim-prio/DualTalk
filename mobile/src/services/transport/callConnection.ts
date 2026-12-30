@@ -36,8 +36,8 @@ interface Description {
   sdp: string;
 }
 
-/** other-left: hung up there; no-path: the phones never reached each other; lost: dropped and did not return. */
-export type EndReason = 'other-left' | 'no-path' | 'lost' | 'server';
+/** other-left: hung up there; no-path: the phones never reached each other; lost: dropped and did not return; expired: nobody came in time. */
+export type EndReason = 'other-left' | 'no-path' | 'lost' | 'server' | 'expired';
 
 export interface CallOptions {
   session: string;
@@ -203,6 +203,8 @@ export class CallConnection implements Transport {
     const attempt = typeof message.attempt === 'number' ? message.attempt : 0;
     if (message.type === 'bye') {
       this.end('other-left');
+    } else if (message.type === 'expired') {
+      if (this.status === 'waiting') this.end('expired');
     } else if (message.type === 'peer-joined') {
       if (this.options.host && this.status !== 'connected') await this.offer();
     } else if (message.type === 'offer' && this.options.host) {

@@ -206,4 +206,19 @@ describe('CallConnection', () => {
     await jest.advanceTimersByTimeAsync(60_000);
     expect([host.log.ended, guest.log.ended]).toEqual(['no-path', 'no-path']);
   });
+
+  it('stops waiting when the code has ended, but never ends a running call for that', async () => {
+    const net = new Network();
+    const alone = phone(net, 'host');
+    alone.call.start();
+    await jest.advanceTimersByTimeAsync(100);
+    net.sockets.host!.receive(JSON.stringify({ type: 'expired' }));
+    await jest.advanceTimersByTimeAsync(100);
+    expect(alone.log.ended).toBe('expired');
+
+    const talking = await connect();
+    talking.net.sockets.host!.receive(JSON.stringify({ type: 'expired' }));
+    await jest.advanceTimersByTimeAsync(100);
+    expect(talking.host.log.ended).toBeNull();
+  });
 });

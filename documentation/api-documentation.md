@@ -32,7 +32,7 @@ Client → server (JSON, max 64 KB, rate limited):
 | `offer`, `answer` | SDP and `attempt` number, relayed. A guest's `offer` without SDP asks the host for a new attempt |
 | `ice` | ICE candidate, relayed |
 | `bye` | Call over; relayed, the room code is retired and the socket closes |
-| `ping` | Server replies `{"type":"pong"}` |
+| `ping` | Server replies `{"type":"pong"}`, or `{"type":"expired"}` when the room has ended |
 
 Server → client: relayed messages gain a `from` field (sender peer ID). The server also sends
 `peer-joined`, `peer-left` and `{"type":"error","detail":…}`.

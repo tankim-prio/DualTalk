@@ -1,6 +1,7 @@
 import base64
 import hashlib
 import hmac
+import time
 
 import pytest
 from fastapi.testclient import TestClient
@@ -194,3 +195,16 @@ def test_harmful_messages_do_not_end_the_connection(client: TestClient, raw: str
 def test_interface_description_is_hidden_in_production() -> None:
     client = TestClient(create_app(Settings(token_secret=SECRET, environment="production")))
     assert [client.get(p).status_code for p in ("/docs", "/redoc", "/openapi.json")] == [404, 404, 404]
+
+
+def test_waiting_phone_learns_that_its_code_has_ended(monkeypatch: pytest.MonkeyPatch) -> None:
+    now = [time.time()]
+    monkeypatch.setattr(RoomManager, "_now", lambda self: now[0])
+    client = TestClient(create_app(Settings(token_secret=SECRET, empty_room_ttl_seconds=60)))
+    host = client.post("/rooms").json()
+    with client.websocket_connect(f"/ws/rooms/{host['room_code']}?token={host['token']}") as ws:
+        ws.send_json({"type": "ping"})
+        assert ws.receive_json() == {"type": "pong"}
+        now[0] += 61
+        ws.send_json({"type": "ping"})
+        assert ws.receive_json() == {"type": "expired"}

@@ -135,7 +135,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     await ws.send_json({"type": "error", "detail": str(err)})
                     continue
                 if message["type"] == "ping":
-                    await ws.send_json({"type": "pong"})
+                    # The app ends its waiting screen on "expired"; a running call is not disturbed.
+                    alive = rooms.is_member(code, claims.peer_id)
+                    await ws.send_json({"type": "pong" if alive else "expired"})
                     continue
                 await hub.relay(code, claims.peer_id, message)
                 if message["type"] == "bye":
@@ -143,8 +145,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     rooms.close(code)
                     await ws.close()
                     break
-        except WebSocketDisconnect:
-            pass
+        except (WebSocketDisconnect, RuntimeError):
+            pass  # RuntimeError: closed here meanwhile, because the phone connected again.
         finally:
             # False when the same phone has already reconnected.
             if hub.remove(code, claims.peer_id, ws):

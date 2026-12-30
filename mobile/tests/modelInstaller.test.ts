@@ -67,6 +67,8 @@ it('joins a running download instead of starting it over', async () => {
   mockDownloads[0].finish();
   await soon();
   expect(mockDownloads.map((d) => d.url)).toEqual([WHISPER_MODELS.base.url, WHISPER_MODELS.bangla.url]);
+  expect(isInstalling('base')).toBe(true);
+  expect(isInstalling('tiny')).toBe(false); // Its own file was never asked for.
   mockDownloads[1].finish();
   await Promise.all([one, two]);
   expect(isInstalling('base')).toBe(false);
