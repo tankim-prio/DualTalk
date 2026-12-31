@@ -11,7 +11,8 @@ Draft for the test version, 24 December 2026.
 - **Saved conversations:** off unless you turn it on. Only text is kept, only on your phone. You can delete it any time.
 - **Translation:** runs on your phone with Google ML Kit. ML Kit may send Google technical information about the device
   and app, such as performance data, but not the text. See Google's ML Kit terms.
-- **Downloads:** the speech model comes from Hugging Face and the translation files from Google, once.
+- **Downloads:** the speech files come from Hugging Face and GitHub, and the translation files from Google, once. As with
+  any download, these services see your network address.
 - **Permissions:** microphone, only during a conversation. No contacts, location, camera or phone numbers.
 - **No** account, advertising or sale of data.
 

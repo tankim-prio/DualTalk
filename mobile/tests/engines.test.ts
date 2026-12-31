@@ -1,10 +1,11 @@
 import * as Speech from 'expo-speech';
-import { initWhisper } from 'whisper.rn/index';
+import { initWhisper, initWhisperVad } from 'whisper.rn/index';
 
-import { WhisperAsr } from '@/services/asr/whisperAsr';
+import { cleanTranscript, WhisperAsr } from '@/services/asr/whisperAsr';
+import { VoiceDetector } from '@/services/audio/voiceDetector';
 import { SystemTts } from '@/services/tts/systemTts';
 
-jest.mock('whisper.rn/index', () => ({ initWhisper: jest.fn() }));
+jest.mock('whisper.rn/index', () => ({ initWhisper: jest.fn(), initWhisperVad: jest.fn() }));
 jest.mock('expo-speech', () => ({
   getAvailableVoicesAsync: jest.fn(async () => [{ identifier: 'bn-local', language: 'bn-BD' }]),
   speak: jest.fn(),
@@ -35,6 +36,37 @@ describe('speech recognition', () => {
     const audio = new Int16Array(16000);
     const results = await Promise.allSettled([1, 2, 3].map(() => asr.transcribe(audio, options)));
     expect(results.map((r) => r.status)).toEqual(['rejected', 'fulfilled', 'fulfilled']);
+  });
+});
+
+describe('text from Whisper', () => {
+  it('drops endless repeats, which mean that nobody spoke', () => {
+    expect(cleanTranscript(' এবং এবং এবং এবং এবং এবং')).toBe('');
+    expect(cleanTranscript('আমি যাব এবং এবং এবং এবং এবং এবং')).toBe('আমি যাব');
+    expect(cleanTranscript('thank you. thank you. thank you. thank you. thank you.')).toBe('');
+  });
+
+  it('keeps normal repeats', () => {
+    for (const said of ['না না না, যাব না', 'ধীরে ধীরে চলুন', 'no no no no', 'এবংবিধ এবং এবং']) {
+      expect(cleanTranscript(said)).toBe(said);
+    }
+  });
+});
+
+describe('voice detection', () => {
+  it('loads once and reports places in samples', async () => {
+    const release = jest.fn(async () => {});
+    (initWhisperVad as jest.Mock).mockResolvedValue({
+      detectSpeechData: async () => [{ t0: 50, t1: 101 }],
+      release,
+    });
+    const voice = new VoiceDetector();
+    expect(await voice.find(new Int16Array(16000))).toEqual([]);
+    await Promise.all([voice.load('file'), voice.load('file')]);
+    expect(initWhisperVad).toHaveBeenCalledTimes(1);
+    expect(await voice.find(new Int16Array(16000))).toEqual([{ from: 8000, to: 16000 }]);
+    await voice.release();
+    expect(release).toHaveBeenCalledTimes(1);
   });
 });
 

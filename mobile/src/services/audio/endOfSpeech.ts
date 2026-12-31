@@ -1,118 +1,151 @@
-/** 20 ms at 16 kHz. */
-const WINDOW = 320;
-const WINDOW_MS = 20;
+const RATE = 16000;
+const perMs = RATE / 1000;
 
 export const END_OF_SPEECH = {
   /** Quiet time that means the person has finished. */
-  silenceMs: 900,
-  /** Shorter sounds, such as a knock, are ignored. */
-  minSpeechMs: 240,
-  /** Audio kept from before the first loud sound, so the first letter is not cut. */
-  leadInMs: 300,
+  silenceMs: 1200,
+  /** Sound kept around the voice, so the first and last letters are not cut. */
+  marginMs: 300,
   maxMs: 15000,
+  /** How often the sound is checked for a voice. */
+  checkMs: 300,
+  /** How much of the latest sound each check looks at. */
+  windowMs: 2500,
 };
 
-/** The quietest moment of the last 3 s is the room itself: even fast talk has tiny gaps. */
-const ROOM_WINDOWS = 150;
-/** Until half a second is heard, the room is taken to be no louder than this. */
-const FIRST_WINDOWS = 25;
-const FIRST_ROOM = 0.02;
-/** Microphones start with pure zeros, which say nothing about the room. */
-const NO_SIGNAL = 0.0003;
+/** Half a second is looked at twice, so a voice at the edge of a check is found whole. */
+const OVERLAP = RATE / 2;
+
+/** Where a human voice was found, in samples from the start of the given audio. */
+export interface VoicePart {
+  from: number;
+  to: number;
+}
+export interface SentenceListener {
+  onSentence: (audio: Int16Array) => void;
+  onError: (error: unknown) => void;
+}
+export type FindVoice = (audio: Int16Array) => Promise<VoicePart[]>;
 
 /**
- * Finds whole sentences in 16 kHz microphone audio by loudness. It follows
- * the room's background noise, so a steady fan does not count as speech.
+ * Cuts 16 kHz microphone audio into sentences. A small model decides what is a human voice,
+ * so claps, horns, fans and traffic neither start a sentence nor keep one open.
  */
 export class EndOfSpeech {
-  private rest = new Int16Array(0);
-  private lead: Int16Array[] = [];
-  private speech: Int16Array[] = [];
-  private loudMs = 0;
-  private quietMs = 0;
-  /** Kept between sentences, because the room stays the same. */
-  private recent: number[] = [];
+  private chunks: Int16Array[] = [];
+  /** Position of the first kept sample and of the end, counted since the last reset. */
+  private first = 0;
+  private end = 0;
+  private checkedTo = 0;
+  private startedAt: number | null = null;
+  private voiceUntil = 0;
+  private checking = false;
+  /** Increases on reset, so a check that is still running is ignored. */
+  private generation = 0;
   /** Loudness of the latest sound, 0 to 1, for the sound bars. */
   level = 0;
 
-  /** Returns the audio of a finished sentence, otherwise null. */
-  push(samples: Int16Array): Int16Array | null {
-    const all = new Int16Array(this.rest.length + samples.length);
-    all.set(this.rest);
-    all.set(samples, this.rest.length);
-    let at = 0;
-    for (; at + WINDOW <= all.length; at += WINDOW) {
-      const done = this.window(all.slice(at, at + WINDOW));
-      if (done) {
-        this.reset();
-        return done;
-      }
-    }
-    this.rest = all.slice(at);
-    return null;
+  private listener: SentenceListener | null = null;
+
+  constructor(private readonly findVoice: FindVoice) {}
+
+  /** Replaces the earlier listener. */
+  listen(listener: SentenceListener): void {
+    this.listener = listener;
+  }
+
+  push(samples: Int16Array): void {
+    if (samples.length === 0) return;
+    let sum = 0;
+    for (const s of samples) sum += s * s;
+    this.level = Math.min(1, (Math.sqrt(sum / samples.length) / 32768) * 8);
+    this.chunks.push(samples);
+    this.end += samples.length;
+    if (!this.checking) void this.check();
   }
 
   /** True while someone is in the middle of a sentence. */
   get hearing(): boolean {
-    return this.loudMs > 0;
+    return this.startedAt !== null;
   }
 
-  /** Hands over what was said so far, or null when that is too short. */
+  /** Hands over what was said so far, or null when nobody spoke. */
   flush(): Int16Array | null {
-    const said = this.loudMs >= END_OF_SPEECH.minSpeechMs ? this.join() : null;
+    const said = this.startedAt === null ? null : this.slice(this.startedAt, this.end);
     this.reset();
     return said;
   }
 
   reset(): void {
-    this.rest = new Int16Array(0);
-    this.lead = [];
-    this.speech = [];
-    this.loudMs = 0;
-    this.quietMs = 0;
+    this.generation += 1;
+    this.chunks = [];
+    this.first = 0;
+    this.end = 0;
+    this.checkedTo = 0;
+    this.startedAt = null;
+    this.voiceUntil = 0;
     this.level = 0;
   }
 
-  private window(part: Int16Array): Int16Array | null {
-    let sum = 0;
-    for (const s of part) sum += s * s;
-    const rms = Math.sqrt(sum / part.length) / 32768;
-    this.level = Math.min(1, rms * 8);
-    if (rms > NO_SIGNAL) this.recent.push(rms);
-    if (this.recent.length > ROOM_WINDOWS) this.recent.shift();
-    const quietest = this.recent.length > 0 ? Math.min(...this.recent) : 0;
-    const room = this.recent.length < FIRST_WINDOWS ? Math.min(quietest, FIRST_ROOM) : quietest;
-    const loud = rms > Math.max(0.008, room * 3);
-
-    if (this.speech.length === 0) {
-      this.lead.push(part);
-      if (this.lead.length > END_OF_SPEECH.leadInMs / WINDOW_MS) this.lead.shift();
-      if (!loud) return null;
-      this.speech = this.lead;
-      this.lead = [];
-    } else {
-      this.speech.push(part);
+  private async check(): Promise<void> {
+    this.checking = true;
+    try {
+      while (this.end - this.checkedTo >= END_OF_SPEECH.checkMs * perMs) {
+        const { generation } = this;
+        const now = this.end;
+        // A busy phone may check late; then the look back is longer, so nothing is skipped.
+        const since = Math.min(now - END_OF_SPEECH.windowMs * perMs, this.checkedTo - OVERLAP);
+        const from = Math.max(this.first, since);
+        this.checkedTo = now;
+        const parts = await this.findVoice(this.slice(from, now));
+        if (generation === this.generation) this.update(parts, from, now);
+      }
+    } catch (e) {
+      this.reset();
+      this.listener?.onError(e);
+    } finally {
+      this.checking = false;
     }
-
-    if (loud) {
-      this.loudMs += WINDOW_MS;
-      this.quietMs = 0;
-    } else {
-      this.quietMs += WINDOW_MS;
-    }
-    const tooLong = this.speech.length * WINDOW_MS >= END_OF_SPEECH.maxMs;
-    if (this.quietMs < END_OF_SPEECH.silenceMs && !tooLong) return null;
-    if (this.loudMs >= END_OF_SPEECH.minSpeechMs) return this.join();
-    this.speech = [];
-    this.loudMs = 0;
-    this.quietMs = 0;
-    return null;
   }
 
-  private join(): Int16Array {
-    const out = new Int16Array(this.speech.length * WINDOW);
-    this.speech.forEach((part, i) => out.set(part, i * WINDOW));
+  private update(parts: VoicePart[], from: number, now: number): void {
+    const margin = END_OF_SPEECH.marginMs * perMs;
+    if (parts.length > 0) {
+      this.startedAt ??= Math.max(this.first, from + parts[0].from - margin);
+      this.voiceUntil = Math.max(this.voiceUntil, from + parts[parts.length - 1].to);
+    }
+    if (this.startedAt === null) {
+      this.forget(now - END_OF_SPEECH.windowMs * perMs - margin);
+      return;
+    }
+    const finished = now - this.voiceUntil >= END_OF_SPEECH.silenceMs * perMs;
+    if (!finished && now - this.startedAt < END_OF_SPEECH.maxMs * perMs) return;
+    const sentence = this.slice(this.startedAt, Math.min(now, this.voiceUntil + margin));
+    this.startedAt = null;
+    this.forget(now);
+    this.listener?.onSentence(sentence);
+  }
+
+  /** Drops whole chunks before this position; the rest of a chunk is cut off. */
+  private forget(position: number): void {
+    while (this.chunks.length > 0 && this.first < position) {
+      const [chunk] = this.chunks;
+      const drop = Math.min(chunk.length, position - this.first);
+      if (drop === chunk.length) this.chunks.shift();
+      else this.chunks[0] = chunk.slice(drop);
+      this.first += drop;
+    }
+  }
+
+  private slice(from: number, to: number): Int16Array {
+    const out = new Int16Array(to - from);
+    let at = this.first;
+    for (const chunk of this.chunks) {
+      const start = Math.max(from, at);
+      const stop = Math.min(to, at + chunk.length);
+      if (stop > start) out.set(chunk.subarray(start - at, stop - at), start - from);
+      at += chunk.length;
+    }
     return out;
   }
 }
-

@@ -2,19 +2,23 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 
 import { codeOf } from '@/services/errors';
-import { installedSpeech, installSpeech, isInstalling } from '@/services/models/modelInstaller';
+import { installedSpeech, installSpeech, isInstalling, missingBytes } from '@/services/models/modelInstaller';
 import { useSettings } from '@/services/settings';
 import { downloadTranslation, mlkitTranslator } from '@/services/translation/mlkitTranslator';
 import { SystemTts } from '@/services/tts/systemTts';
 import type { LanguageCode } from '@/types/pipeline';
 
 const tts = new SystemTts();
+/** Google's two language files, roughly. */
+const TRANSLATION_MB = 30;
 
 /** What this phone still needs before a conversation, and one action that gets it all. */
 export function usePreparation() {
   const { engine } = useSettings();
   /** null while checking. */
   const [ready, setReady] = useState<boolean | null>(null);
+  /** What the download button will fetch. */
+  const [megabytes, setMegabytes] = useState(0);
   const [voices, setVoices] = useState<Record<LanguageCode, boolean> | null>(null);
   /** 0..1 for the speech model; 'busy' for Google's language pack, which reports no progress. */
   const [download, setDownload] = useState<number | 'busy' | null>(null);
@@ -23,6 +27,7 @@ export function usePreparation() {
   const refresh = useCallback(async () => {
     try {
       const translation = await mlkitTranslator.isPairAvailable('bn', 'en');
+      setMegabytes(Math.ceil(missingBytes(engine) / 1e6) + (translation ? 0 : TRANSLATION_MB));
       setReady(translation && installedSpeech(engine) !== null);
       setVoices({ bn: await tts.hasVoice('bn'), en: await tts.hasVoice('en') });
     } catch (e) {
@@ -73,5 +78,5 @@ export function usePreparation() {
     return () => clearTimeout(join);
   }, [engine]);
 
-  return { ready, voices, download, error, prepare };
+  return { ready, megabytes, voices, download, error, prepare };
 }

@@ -14,7 +14,7 @@ import { installedModel, removeModel } from '@/services/models/modelInstaller';
 import { updateSettings, useSettings } from '@/services/settings';
 import { APP_LANGUAGES } from '@/localization/appLanguages';
 
-const SIZES = ['tiny', 'base', 'bangla'] as const;
+const SIZES = ['tiny', 'base', 'bangla', 'voice'] as const;
 
 function Section(props: { icon: NonNullable<IconName>; title: string; children: ReactNode }) {
   const palette = usePalette();

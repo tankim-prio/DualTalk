@@ -31,8 +31,16 @@ export const WHISPER_MODELS = {
     size_bytes: 81768585,
     sha256: '52a456a37e99ea7aa7b44ec81bff024c8a468afb03978172cd3c500edc324129',
   },
+  /** Tells a human voice from other sounds. */
+  voice: {
+    id: 'silero-vad-v6.2.0',
+    file: 'ggml-silero-v6.2.0.bin',
+    url: 'https://huggingface.co/ggml-org/whisper-vad/resolve/9ffd54a1e1ee413ddf265af9913beaf518d1639b/ggml-silero-v6.2.0.bin',
+    size_bytes: 885098,
+    sha256: '2aa269b785eeb53a82983a20501ddf7c1d9c48e33ab63a41391ac6c9f7fb6987',
+  },
 } satisfies Record<string, WhisperModel>;
 
 export type WhisperModelName = keyof typeof WHISPER_MODELS;
 /** The choice between faster and more exact. */
-export type WhisperSize = Exclude<WhisperModelName, 'bangla'>;
+export type WhisperSize = Exclude<WhisperModelName, 'bangla' | 'voice'>;

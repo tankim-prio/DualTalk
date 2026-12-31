@@ -111,3 +111,23 @@ The original Whisper base model writes Bangla in Latin letters, so its text cann
   conversation and call hooks be tested. It is not part of the app.
 - node-forge, used only by build tools, was updated because of published weaknesses. The minimatch notices stay: they
   concern build tools only and the offered fix would downgrade Expo.
+
+## 2026-12-31: A voice detector decides when someone speaks
+Loudness alone could not tell a voice from noise. Measured on a PC by feeding the app's own sentence cutter with FLEURS
+recordings (Bangla and English) and computer-made noise:
+
+| Situation | Loudness only (28 clips): heard / still open 3 s after the end | Silero v6.2.0 (14 clips): heard / still open |
+|---|---|---|
+| Quiet room | 28 / 0 | 14 / 0 |
+| Steady fan, normal voice | 28 / 0 | 14 / 0 |
+| Steady fan, soft voice | 10 / 0 | 14 / 0 |
+| Noise that rises and falls | 20 / 28 | 14 / 0 |
+| 20 s of noise only (fan, street, rising and falling, claps, horn) | not measured | no false sentence |
+
+- **Chosen:** Silero VAD (MIT, 0.9 MB) through whisper.rn, which already contains it, so there is no new library.
+- The Bangla model writes endless "এবং এবং এবং" for sound without speech. The detector keeps such sound away from it, and
+  text that repeats the same words five times in a row is dropped as well.
+- A sentence ends after 1.2 s of quiet instead of 0.9 s. In the comparison at 0.9 s, 1 to 3 of 16 clips were cut in
+  two; at 1.2 s, 1 of 16. Answers start 0.3 s later.
+- **Still open:** other people talking nearby are voices too, so they are heard as well (all 16 clips stayed open or
+  picked up the others). A phone's real microphone and speed have not been measured.

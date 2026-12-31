@@ -63,6 +63,7 @@ export function useCall() {
       const id = run.current;
       outgoing.current = outgoing.current.then(() => say(audio, id));
     },
+    onError: (e) => setError(codeOf(e)),
   });
   const { close: closeMic } = mic;
 

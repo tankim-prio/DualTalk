@@ -1,4 +1,4 @@
-import { installSpeech, isInstalling } from '@/services/models/modelInstaller';
+import { installSpeech, isInstalling, missingBytes } from '@/services/models/modelInstaller';
 import { WHISPER_MODELS } from '@/services/models/whisperModels';
 
 const mockModels = () => Object.values(WHISPER_MODELS);
@@ -69,7 +69,10 @@ it('joins a running download instead of starting it over', async () => {
   expect(mockDownloads.map((d) => d.url)).toEqual([WHISPER_MODELS.base.url, WHISPER_MODELS.bangla.url]);
   expect(isInstalling('base')).toBe(true);
   expect(isInstalling('tiny')).toBe(false); // Its own file was never asked for.
+  expect(missingBytes('base')).toBe(WHISPER_MODELS.bangla.size_bytes + WHISPER_MODELS.voice.size_bytes);
   mockDownloads[1].finish();
+  await soon();
+  mockDownloads[2].finish();
   await Promise.all([one, two]);
   expect(isInstalling('base')).toBe(false);
   expect(Math.max(...second.mock.calls.map(([f]) => f as number))).toBeLessThanOrEqual(1);

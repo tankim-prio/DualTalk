@@ -42,6 +42,7 @@ export function useLiveTalk() {
   const mic = useSentenceMic({
     isOpen: () => isMicOpen(stateRef.current),
     onSentence: (audio) => void handleSentence(audio),
+    onError: (e) => setError(codeOf(e)),
   });
   const { close, restart } = mic;
 

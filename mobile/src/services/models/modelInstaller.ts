@@ -13,17 +13,32 @@ export function installedModel(size: WhisperModelName): string | null {
   return file.exists && file.size === WHISPER_MODELS[size].size_bytes ? file.uri : null;
 }
 
-/** Both files a conversation needs, or null while one is missing. */
-export function installedSpeech(size: WhisperSize): { main: string; bangla: string } | null {
+export interface SpeechFiles {
+  main: string;
+  bangla: string;
+  voice: string;
+}
+
+/** The files a conversation needs, or null while one is missing. */
+export function installedSpeech(size: WhisperSize): SpeechFiles | null {
   const main = installedModel(size);
   const bangla = installedModel('bangla');
-  return main && bangla ? { main, bangla } : null;
+  const voice = installedModel('voice');
+  return main && bangla && voice ? { main, bangla, voice } : null;
+}
+
+function missingModels(size: WhisperSize): WhisperModelName[] {
+  return ([size, 'bangla', 'voice'] as const).filter((name) => !installedModel(name));
+}
+
+export function missingBytes(size: WhisperSize): number {
+  return missingModels(size).reduce((sum, name) => sum + WHISPER_MODELS[name].size_bytes, 0);
 }
 
 /** Downloads what is missing, with one progress for all files together. */
 export async function installSpeech(size: WhisperSize, onProgress: (fraction: number) => void): Promise<void> {
-  const missing = ([size, 'bangla'] as const).filter((name) => !installedModel(name));
-  const total = missing.reduce((sum, name) => sum + WHISPER_MODELS[name].size_bytes, 0);
+  const missing = missingModels(size);
+  const total = missingBytes(size);
   let done = 0;
   for (const name of missing) {
     const bytes = WHISPER_MODELS[name].size_bytes;
@@ -47,7 +62,7 @@ const running = new Map<WhisperModelName, Download>();
 
 /** True only when joining would start nothing new: the next missing file is already on its way. */
 export function isInstalling(size: WhisperSize): boolean {
-  const next = ([size, 'bangla'] as const).find((name) => !installedModel(name));
+  const [next] = missingModels(size);
   return next !== undefined && running.has(next);
 }
 

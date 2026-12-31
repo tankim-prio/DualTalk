@@ -1,9 +1,8 @@
 import { Linking, StyleSheet, Text } from 'react-native';
 
 import type { usePreparation } from '@/hooks/usePreparation';
-import { errorText } from '@/localization/strings';
+import { errorText, numberText } from '@/localization/strings';
 import { useStrings } from '@/localization/useStrings';
-import { useSettings } from '@/services/settings';
 
 import { usePalette } from './theme';
 import { WideButton } from './WideButton';
@@ -16,8 +15,7 @@ export function openVoiceSettings(): void {
 export function Preparation({ preparation }: { preparation: ReturnType<typeof usePreparation> }) {
   const t = useStrings();
   const palette = usePalette();
-  const { engine } = useSettings();
-  const { ready, download, error, prepare } = preparation;
+  const { ready, megabytes, download, error, prepare } = preparation;
   if (ready !== false) return null;
   return (
     <>
@@ -25,7 +23,7 @@ export function Preparation({ preparation }: { preparation: ReturnType<typeof us
       <Text style={[styles.body, { color: palette.muted }]}>{t.prepareBody}</Text>
       <WideButton
         icon="download"
-        label={engine === 'tiny' ? t.prepareButtonSmall : t.prepareButton}
+        label={t.prepareButton.replace('{mb}', numberText(t, megabytes))}
         disabled={download !== null}
         onPress={() => void prepare()}
       />

@@ -15,7 +15,7 @@ const en = {
   livePaused: 'Paused. The microphone is off.',
   prepareTitle: 'Get it ready once',
   prepareBody: 'Internet is needed only this time. After that you can talk without internet.',
-  prepareButton: 'Download (about 170 MB)',
+  prepareButton: 'Download (about {mb} MB)',
   phoneInMiddle: 'Put the phone in the middle',
   tapToTalk: 'Press and talk',
   tellOther: 'Tell the other person before you start. No sound is saved.',
@@ -38,7 +38,6 @@ const en = {
   crashBody: 'Press the button to try again.',
   tryAgain: 'Try again',
   errTranslate: 'This could not be translated. Please say it again.',
-  prepareButtonSmall: 'Download (about 145 MB)',
   noServer: 'Calls are not switched on yet.',
   iSpeak: 'I speak',
   iWillCall: 'I will call',
@@ -92,7 +91,7 @@ const en = {
   help: 'Help',
   helpText: '• Talk one at a time, near the phone.\n• Say short sentences, then stop for a second.\n• In a noisy place, hold the phone closer.\n• For a call, both people need DualTalk and internet. If it does not connect, try Wi-Fi.',
   about: 'About',
-  credits: 'Translation by Google. Speech recognition by Whisper (OpenAI), whisper.cpp and nowrin76/whisper-base-bn.',
+  credits: 'Translation by Google. Speech recognition by Whisper (OpenAI), whisper.cpp and nowrin76/whisper-base-bn. Voice detection by Silero.',
   endOtherLeft: 'The other person ended the call.',
   errNoPath: 'The two phones could not connect. Try again with both on Wi-Fi.',
   errExpired: 'Nobody joined, so this code has ended. Make a new one.',
@@ -178,7 +177,7 @@ const bn: Strings = {
   livePaused: 'থেমে আছে। মাইক বন্ধ।',
   prepareTitle: 'একবার তৈরি করে নিন',
   prepareBody: 'শুধু এবারই ইন্টারনেট লাগবে। এরপর ইন্টারনেট ছাড়াই কথা বলা যাবে।',
-  prepareButton: 'নামিয়ে নিন (প্রায় ১৭০ MB)',
+  prepareButton: 'নামিয়ে নিন (প্রায় {mb} MB)',
   phoneInMiddle: 'ফোনটা মাঝখানে রাখুন',
   tapToTalk: 'চাপ দিন, কথা বলুন',
   tellOther: 'শুরুর আগে অন্যজনকে জানান। কোনো কণ্ঠ জমা থাকে না।',
@@ -201,7 +200,6 @@ const bn: Strings = {
   crashBody: 'বোতামে চাপ দিয়ে আবার চেষ্টা করুন।',
   tryAgain: 'আবার চেষ্টা করুন',
   errTranslate: 'অনুবাদ করা গেল না। আবার বলুন।',
-  prepareButtonSmall: 'নামিয়ে নিন (প্রায় ১৪৫ MB)',
   noServer: 'কল এখনো চালু হয়নি।',
   iSpeak: 'আমি বলি',
   iWillCall: 'আমি ডাকব',
@@ -255,7 +253,7 @@ const bn: Strings = {
   help: 'সাহায্য',
   helpText: '• একজন একজন করে, ফোনের কাছে কথা বলুন।\n• ছোট বাক্য বলে এক সেকেন্ড থামুন।\n• আওয়াজ বেশি হলে ফোন কাছে ধরুন।\n• কলের জন্য দুজনেরই DualTalk আর ইন্টারনেট লাগবে। যুক্ত না হলে ওয়াই-ফাই দিয়ে দেখুন।',
   about: 'অ্যাপ নিয়ে',
-  credits: 'অনুবাদ: Google। কথা চেনা: Whisper (OpenAI), whisper.cpp ও nowrin76/whisper-base-bn।',
+  credits: 'অনুবাদ: Google। কথা চেনা: Whisper (OpenAI), whisper.cpp ও nowrin76/whisper-base-bn। কণ্ঠ আলাদা করা: Silero।',
   endOtherLeft: 'উনি কল শেষ করেছেন।',
   errNoPath: 'দুই ফোন যুক্ত হতে পারেনি। দুজনেই ওয়াই-ফাই দিয়ে আবার দেখুন।',
   errExpired: 'কেউ যোগ দেননি, তাই কোডটা শেষ। নতুন কোড নিন।',
@@ -338,6 +336,11 @@ export function guessLanguage(
   { locale, timeZone }: { locale: string; timeZone?: string } = Intl.DateTimeFormat().resolvedOptions(),
 ): LanguageCode {
   return /^bn\b/i.test(locale) || timeZone === 'Asia/Dhaka' ? 'bn' : 'en';
+}
+
+/** A whole number in the digits of this language. */
+export function numberText(t: Strings, value: number): string {
+  return t === bn ? String(value).replace(/\d/g, (d) => '০১২৩৪৫৬৭৮৯'[Number(d)]) : String(value);
 }
 
 const ERROR_KEYS: Record<string, keyof Strings> = {

@@ -5,9 +5,17 @@ import type { ASREngine, LanguageCode, TranscriptSegment } from '@/types/pipelin
 
 const SAMPLE_RATE = 16000;
 
+/** The same one to four words at least five times in a row: Whisper got stuck, nobody talks like that. */
+const LOOP = /(?<=^|\s)(\S+(?: \S+){0,3})(?: \1){4,}(?=\s|$)/gu;
+
 /** Whisper writes notes such as [BLANK_AUDIO] or (music) when nobody speaks. */
 export function cleanTranscript(text: string): string {
-  return text.replace(/\[[^\]]*\]|\([^)]*\)|♪/g, ' ').replace(/\s+/g, ' ').trim();
+  return text
+    .replace(/\[[^\]]*\]|\([^)]*\)|♪/g, ' ')
+    .replace(/\s+/g, ' ')
+    .replace(LOOP, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
 }
 
 /** whisper.cpp, running fully on the phone. Expects 16 kHz mono 16-bit audio. */

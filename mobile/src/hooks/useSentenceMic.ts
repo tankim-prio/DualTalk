@@ -5,8 +5,9 @@ import { AppState } from 'react-native';
 
 import { WhisperAsr } from '@/services/asr/whisperAsr';
 import { EndOfSpeech } from '@/services/audio/endOfSpeech';
+import { VoiceDetector } from '@/services/audio/voiceDetector';
 import { padTo, resample, toMono } from '@/services/audio/pcm';
-import { installedSpeech } from '@/services/models/modelInstaller';
+import { installedModel, installedSpeech } from '@/services/models/modelInstaller';
 import { WHISPER_MODELS, type WhisperSize } from '@/services/models/whisperModels';
 import { getSettings } from '@/services/settings';
 import type { LanguageCode, TranscriptSegment } from '@/types/pipeline';
@@ -33,16 +34,30 @@ export function useSentenceMic(options: {
   /** Sound is thrown away while this is false. */
   isOpen: () => boolean;
   onSentence: (audio: Int16Array) => void;
+  onError: (error: unknown) => void;
 }) {
-  const { isOpen, onSentence } = options;
+  const { isOpen, onSentence, onError } = options;
   const [level, setLevel] = useState(0);
-  const [detector] = useState(() => new EndOfSpeech());
   const whisper = useRef<{ size: WhisperSize; asr: WhisperAsr } | null>(null);
+  const [voice] = useState(() => new VoiceDetector());
   const micOn = useRef(false);
   const listenAfter = useRef(0);
   const levelAt = useRef(0);
   /** Increases on close, so a microphone that is still opening closes again. */
   const session = useRef(0);
+
+  const [detector] = useState(() => new EndOfSpeech((audio) => voice.find(audio)));
+  useEffect(() => {
+    detector.listen({
+      onSentence: (audio) => {
+        // The check may end just after the microphone was closed or the phone started to speak.
+        if (!micOn.current || !isOpen()) return;
+        setLevel(0);
+        onSentence(audio);
+      },
+      onError,
+    });
+  });
 
   const { stream } = useAudioStream({
     sampleRate: SAMPLE_RATE,
@@ -51,11 +66,8 @@ export function useSentenceMic(options: {
     onBuffer: (buffer) => {
       if (!micOn.current || !isOpen() || Date.now() < listenAfter.current) return;
       const mono = toMono(new Int16Array(buffer.data), buffer.channels);
-      const sentence = detector.push(resample(mono, buffer.sampleRate, SAMPLE_RATE));
-      if (sentence) {
-        setLevel(0);
-        onSentence(sentence);
-      } else if (Date.now() - levelAt.current > 100) {
+      detector.push(resample(mono, buffer.sampleRate, SAMPLE_RATE));
+      if (Date.now() - levelAt.current > 100) {
         levelAt.current = Date.now();
         setLevel(detector.level);
       }
@@ -114,6 +126,10 @@ export function useSentenceMic(options: {
       whisper.current = { size, asr };
     }
 
+    const voiceFile = installedModel('voice');
+    if (!voiceFile) throw new Error('model-missing');
+    await voice.load(voiceFile);
+
     await untilVisible();
     if (session.current !== id) return false;
     detector.reset();
@@ -149,8 +165,9 @@ export function useSentenceMic(options: {
       close();
       void whisper.current?.asr.release();
       whisper.current = null;
+      void voice.release();
     },
-    [close],
+    [close, voice],
   );
 
   return { open, close, restart, finishSentence, transcribe, level, isHearing: () => detector.hearing };
